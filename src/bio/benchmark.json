@@ -1,0 +1,61 @@
+{
+  "status": "pending",
+  "statusLabel": "Pending Colab Run",
+  "referenceEngine": "primer3-py (ThermoAnalysis / calc_tm / calc_heterodimer / calc_hairpin)",
+  "datasetDescription": "N = 500 synthetic & RefSeq primer pairs spanning 18–26 nt, 30–70% GC, across [Na+] 25–150 mM and [Mg2+] 1.0–3.0 mM",
+  "sampleSize": 500,
+  "lastRunAt": null,
+  "colabNote": "Drop the N=500 primer3-py benchmark JSON metrics below to switch this card automatically to Validated status.",
+  "metrics": {
+    "tm": {
+      "label": "Melting Temp (Tm)",
+      "unit": "°C",
+      "r2": null,
+      "mae": null,
+      "rmse": null,
+      "target": "R² ≥ 0.995 · MAE ≤ 0.40°C"
+    },
+    "heteroDimerDG": {
+      "label": "Hetero-Dimer ΔG (37°C)",
+      "unit": "kcal/mol",
+      "r2": null,
+      "mae": null,
+      "rmse": null,
+      "target": "R² ≥ 0.95 · MAE ≤ 0.65 kcal/mol"
+    },
+    "hairpinDG": {
+      "label": "Hairpin ΔG (37°C)",
+      "unit": "kcal/mol",
+      "r2": null,
+      "mae": null,
+      "rmse": null,
+      "target": "R² ≥ 0.93 · MAE ≤ 0.70 kcal/mol"
+    }
+  },
+  "references": [
+    {
+      "id": "santalucia-1998",
+      "short": "SantaLucia (1998)",
+      "citation": "SantaLucia J Jr. A unified view of polymer, dumbbell, and oligonucleotide DNA nearest-neighbor thermodynamics. Proc. Natl. Acad. Sci. USA 95(4):1460–1465.",
+      "role": "16 nearest-neighbor ΔH/ΔS parameters, terminal G/C vs A/T helix initiation, and self-complementary symmetry correction."
+    },
+    {
+      "id": "santalucia-hicks-2004",
+      "short": "SantaLucia & Hicks (2004)",
+      "citation": "SantaLucia J Jr, Hicks D. The thermodynamics of DNA structural motifs. Annu. Rev. Biophys. Biomol. Struct. 33:415–440.",
+      "role": "Unimolecular DNA hairpin loop initiation ΔG (3–9 nt loops) and terminal A-T penalty."
+    },
+    {
+      "id": "owczarzy-2004-2008",
+      "short": "Owczarzy et al. (2004, 2008)",
+      "citation": "Owczarzy R et al. Predicting stability of DNA duplexes in solutions containing magnesium and monovalent cations. Biochemistry 47(19):5336–5353 (2008); Biochemistry 43:3537–3554 (2004).",
+      "role": "Regime-switched monovalent [Na+] and divalent [Mg2+] ionic Tm correction equations (Eq. 16, 18–20)."
+    },
+    {
+      "id": "von-ahsen-2001",
+      "short": "von Ahsen et al. (2001)",
+      "citation": "von Ahsen N, Wittwer CT, Schütz E. Oligonucleotide melting temperatures under PCR conditions: nearest-neighbor corrections for Mg2+, deoxynucleotide triphosphate, and dimethyl sulfoxide concentrations. Clin. Chem. 47(11):1956–1961.",
+      "role": "Stoichiometric dNTP chelation of free Mg2+ ([Mg2+]_free = max(0, [Mg2+] − [dNTP])) and equivalent [Na+]_eq salt entropy scaling."
+    }
+  ]
+}
