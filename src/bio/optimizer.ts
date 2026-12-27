@@ -77,6 +77,7 @@ export interface OptimizationCandidate {
 
 export interface AgentTraceResult {
   mode: 'offline-deterministic' | 'gemini-live';
+  executionSource?: 'custom-key' | 'hosted-proxy' | 'local-offline';
   modelUsed?: string;
   fallbackNotice?: string;
   elapsedMs: number;
@@ -588,23 +589,17 @@ function verifyProposals(
   });
 }
 
-/**
- * Live Gemini API call via direct REST fetch using gemini-helium (default) or gemini-3.5-flash-lite.
- * All returned proposals are subsequently gated by the deterministic local SantaLucia verifier.
- */
-async function callGeminiOptimizer(
-  apiKey: string,
-  current: PCRAnalysis,
-  rawTemplate: string,
-  preferredModel: GeminiModelId = 'gemini-helium'
-): Promise<{
+const PROXY_TIMEOUT_MS = 8000;
+
+interface ParsedGeminiOutput {
   modelUsed: string;
   biophysicist: { summary: string; findings: string[] };
   surgeonStrategy: string;
   proposals: RawProposal[];
   apiElapsedMs: number;
-}> {
-  const tStart = nowMs();
+}
+
+function buildOptimizerPrompt(current: PCRAnalysis, rawTemplate: string): string {
   const template = cleanSequence(rawTemplate);
   const primaryAmp = current.templateScan.amplicons[0];
   const fwdPos = primaryAmp?.fwdSite.start ?? current.templateScan.forwardSites[0]?.start ?? 0;
@@ -653,7 +648,7 @@ async function callGeminiOptimizer(
     templateReverseWindow5to3Sense: template.slice(revWindowStart, revWindowEnd),
   };
 
-  const prompt = `You are a closed-loop PCR biophysics system with two roles:
+  return `You are a closed-loop PCR biophysics system with two roles:
 1. Biophysicist Agent: Explain the exact root causes STRICTLY from the computed numbers below (do not invent numbers).
 2. Primer Surgeon Agent: Propose 2 to 3 improved candidate primer pairs (18-24 nt each) extracted directly from the provided template windows:
    - Forward primers MUST be exact substrings of templateForwardWindow5to3.
@@ -663,7 +658,7 @@ async function callGeminiOptimizer(
 Computed Telemetry JSON:
 ${JSON.stringify(telemetry, null, 2)}
 
-Respond ONLY with valid JSON matching this exact schema:
+Respond ONLY with concise valid JSON matching this exact schema:
 {
   "biophysicist": {
     "summary": "1-2 concise sentences citing exact computed metrics",
@@ -673,13 +668,98 @@ Respond ONLY with valid JSON matching this exact schema:
   "proposals": [
     {
       "label": "Short patch name",
-      "rationale": "Why this patch solves the exact issue",
+      "rationale": "1 short sentence",
       "forward": "5to3_DNA_SEQUENCE",
       "reverse": "5to3_DNA_SEQUENCE",
       "shiftSummary": "e.g. Fwd: +8 bp (20 nt) · Rev: -6 bp (20 nt)"
     }
   ]
 }`;
+}
+
+function parseGeminiPayload(
+  data: unknown,
+  current: PCRAnalysis,
+  modelUsed: string,
+  tStart: number
+): ParsedGeminiOutput {
+  const payload = data as {
+    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+  };
+  const rawText = payload?.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
+  if (!rawText) {
+    throw new Error('Empty Gemini response payload');
+  }
+
+  const cleanedText = rawText
+    .trim()
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/, '');
+
+  const parsed = JSON.parse(cleanedText) as Record<string, unknown>;
+  const rawProposals = Array.isArray(parsed.proposals) ? parsed.proposals : [];
+  const proposals: RawProposal[] = rawProposals
+    .filter(
+      (p): p is Record<string, unknown> =>
+        Boolean(p && typeof p === 'object') &&
+        typeof (p as Record<string, unknown>).forward === 'string' &&
+        typeof (p as Record<string, unknown>).reverse === 'string'
+    )
+    .slice(0, 3)
+    .map((p, idx) => ({
+      label: typeof p.label === 'string' && p.label.trim() ? p.label : `Gemini Patch #${idx + 1}`,
+      rationale:
+        typeof p.rationale === 'string' && p.rationale.trim()
+          ? p.rationale
+          : 'Proposed by Gemini Primer Surgeon.',
+      forward: cleanSequence(p.forward as string),
+      reverse: cleanSequence(p.reverse as string),
+      shiftSummary:
+        typeof p.shiftSummary === 'string' && p.shiftSummary.trim()
+          ? p.shiftSummary
+          : 'Template-guided patch',
+      source: 'gemini-api' as const,
+    }));
+
+  const bio =
+    parsed.biophysicist && typeof parsed.biophysicist === 'object'
+      ? (parsed.biophysicist as { summary?: unknown; findings?: unknown })
+      : null;
+
+  const fallbackDiag = buildDeterministicDiagnosis(current);
+
+  return {
+    modelUsed,
+    apiElapsedMs: Number((nowMs() - tStart).toFixed(1)),
+    biophysicist: {
+      summary:
+        bio && typeof bio.summary === 'string' && bio.summary.trim()
+          ? bio.summary
+          : fallbackDiag.summary,
+      findings:
+        bio && Array.isArray(bio.findings) && bio.findings.length > 0
+          ? bio.findings.filter((f): f is string => typeof f === 'string')
+          : fallbackDiag.findings,
+    },
+    surgeonStrategy:
+      typeof parsed.surgeonStrategy === 'string' && parsed.surgeonStrategy.trim()
+        ? parsed.surgeonStrategy
+        : `Proposed template-anchored candidates via ${modelUsed}.`,
+    proposals,
+  };
+}
+
+/**
+ * Direct Gemini REST API call when user supplies a custom API key in Settings.
+ */
+async function callGeminiDirect(
+  apiKey: string,
+  current: PCRAnalysis,
+  rawTemplate: string,
+  preferredModel: GeminiModelId = 'gemini-helium'
+): Promise<ParsedGeminiOutput> {
+  const tStart = nowMs();
+  const prompt = buildOptimizerPrompt(current, rawTemplate);
 
   const fallbackModel: GeminiModelId =
     preferredModel === 'gemini-helium' ? 'gemini-3.5-flash-lite' : 'gemini-helium';
@@ -695,6 +775,7 @@ Respond ONLY with valid JSON matching this exact schema:
         contents: [{ role: 'user', parts: [{ text: prompt }] }],
         generationConfig: {
           temperature: 0.2,
+          maxOutputTokens: 1024,
           responseMimeType: 'application/json',
         },
       }),
@@ -706,156 +787,107 @@ Respond ONLY with valid JSON matching this exact schema:
     }
 
     const data = await res.json();
-    const rawText: string = data?.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
-
-    const parsed = JSON.parse(rawText);
-    const proposals: RawProposal[] = Array.isArray(parsed.proposals)
-      ? parsed.proposals
-          .filter(
-            (p: Record<string, unknown>) =>
-              typeof p.forward === 'string' && typeof p.reverse === 'string'
-          )
-          .slice(0, 3)
-          .map((p: Record<string, string>, idx: number) => ({
-            label: p.label || `Gemini Patch #${idx + 1}`,
-            rationale: p.rationale || 'Proposed by Gemini Primer Surgeon.',
-            forward: cleanSequence(p.forward),
-            reverse: cleanSequence(p.reverse),
-            shiftSummary: p.shiftSummary || 'Template-guided patch',
-            source: 'gemini-api' as const,
-          }))
-      : [];
-
-    const apiElapsedMs = Number((nowMs() - tStart).toFixed(1));
-
-    return {
-      modelUsed: model,
-      apiElapsedMs,
-      biophysicist: {
-        summary:
-          parsed?.biophysicist?.summary || buildDeterministicDiagnosis(current).summary,
-        findings:
-          Array.isArray(parsed?.biophysicist?.findings) &&
-          parsed.biophysicist.findings.length > 0
-            ? parsed.biophysicist.findings
-            : buildDeterministicDiagnosis(current).findings,
-      },
-      surgeonStrategy:
-        parsed?.surgeonStrategy || `Proposed template-anchored candidates via ${model}.`,
-      proposals,
-    };
+    return parseGeminiPayload(data, current, model, tStart);
   }
 
   throw new Error(`Gemini API request failed (${lastError || 'unknown error'})`);
 }
 
 /**
- * Run the full 3-step Closed-Loop Optimizer (Biophysicist -> Primer Surgeon -> Deterministic Verifier).
- * Uses live Gemini API (gemini-helium / gemini-3.5-flash-lite) when an API key is provided,
- * ALWAYS enforces the deterministic SantaLucia verifier as the final gate, and falls back
- * seamlessly to the 100% offline local optimizer when no key is provided or if the API errors.
+ * Hosted Vercel Serverless Function proxy call (POST /api/optimize) with an 8s timeout.
  */
-export async function runClosedLoopOptimizer(
+async function callGeminiViaProxy(
   current: PCRAnalysis,
   rawTemplate: string,
-  geminiApiKey?: string,
   preferredModel: GeminiModelId = 'gemini-helium'
-): Promise<AgentTraceResult> {
-  const t0 = nowMs();
-  const hasKey = Boolean(geminiApiKey && geminiApiKey.trim().length > 10);
+): Promise<ParsedGeminiOutput> {
+  const tStart = nowMs();
+  const prompt = buildOptimizerPrompt(current, rawTemplate);
 
-  if (hasKey && geminiApiKey) {
-    try {
-      const llm = await callGeminiOptimizer(geminiApiKey, current, rawTemplate, preferredModel);
-      const tVerifyStart = nowMs();
-      let verifiedCandidates = verifyProposals(current, rawTemplate, llm.proposals);
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), PROXY_TIMEOUT_MS);
 
-      // Closed-loop guarantee: if LLM proposals are all rejected by the SantaLucia gate,
-      // augment with deterministic verified candidates while preserving rejected LLM entries for transparency!
-      const hasPass = verifiedCandidates.some((c) => c.gateStatus === 'PASSED');
-      if (!hasPass) {
-        const local = generateLocalProposals(current, rawTemplate);
-        const localVerified = verifyProposals(current, rawTemplate, local.proposals.slice(0, 2));
-        verifiedCandidates = [...localVerified, ...verifiedCandidates];
-      }
-      const verifyMs = Number(Math.max(0.2, nowMs() - tVerifyStart).toFixed(1));
-      const clock = formatClockTime();
+  try {
+    const res = await fetch('/api/optimize', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt, model: preferredModel }),
+      signal: controller.signal,
+    });
 
-      const totalMs = Number((nowMs() - t0).toFixed(1));
-      const passedCount = verifiedCandidates.filter((c) => c.gateStatus === 'PASSED').length;
-
-      return {
-        mode: 'gemini-live',
-        modelUsed: llm.modelUsed,
-        elapsedMs: totalMs,
-        biophysicist: {
-          ...llm.biophysicist,
-          elapsedMs: Number((llm.apiElapsedMs * 0.35).toFixed(1)),
-          timestampLabel: clock,
-        },
-        surgeon: {
-          strategy: llm.surgeonStrategy,
-          proposalsCount: verifiedCandidates.length,
-          elapsedMs: Number((llm.apiElapsedMs * 0.65).toFixed(1)),
-          timestampLabel: clock,
-        },
-        verifier: {
-          totalChecked: verifiedCandidates.length,
-          passedCount,
-          rejectedCount: verifiedCandidates.length - passedCount,
-          elapsedMs: verifyMs,
-          timestampLabel: clock,
-          engineBadge: 'Verified by SantaLucia Engine',
-          candidates: verifiedCandidates,
-        },
-      };
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Network error';
-      const tBioStart = nowMs();
-      const diagnosis = buildDeterministicDiagnosis(current);
-      const bioMs = Number(Math.max(0.2, nowMs() - tBioStart).toFixed(1));
-
-      const tSurgStart = nowMs();
-      const local = generateLocalProposals(current, rawTemplate);
-      const surgMs = Number(Math.max(0.5, nowMs() - tSurgStart).toFixed(1));
-
-      const tVerStart = nowMs();
-      const verified = verifyProposals(current, rawTemplate, local.proposals);
-      const verMs = Number(Math.max(0.2, nowMs() - tVerStart).toFixed(1));
-
-      const clock = formatClockTime();
-      const totalMs = Number((nowMs() - t0).toFixed(1));
-      const passedCount = verified.filter((c) => c.gateStatus === 'PASSED').length;
-
-      return {
-        mode: 'offline-deterministic',
-        fallbackNotice: `Gemini API (${preferredModel}) unavailable (${msg}) — seamlessly fell back to local deterministic biophysics optimizer.`,
-        elapsedMs: totalMs,
-        biophysicist: {
-          ...diagnosis,
-          elapsedMs: bioMs,
-          timestampLabel: clock,
-        },
-        surgeon: {
-          strategy: local.strategy,
-          proposalsCount: local.proposals.length,
-          elapsedMs: surgMs,
-          timestampLabel: clock,
-        },
-        verifier: {
-          totalChecked: verified.length,
-          passedCount,
-          rejectedCount: verified.length - passedCount,
-          elapsedMs: verMs,
-          timestampLabel: clock,
-          engineBadge: 'Verified by SantaLucia Engine',
-          candidates: verified,
-        },
-      };
+    if (!res.ok) {
+      throw new Error(`Proxy HTTP ${res.status}`);
     }
-  }
 
-  // Pure offline deterministic 3-step loop with real per-step measurements
+    const data = (await res.json()) as Record<string, unknown>;
+    if (data && data.fallback === true) {
+      throw new Error('Proxy requested fallback');
+    }
+
+    return parseGeminiPayload(data, current, preferredModel, tStart);
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
+function finalizeLiveTrace(
+  llm: ParsedGeminiOutput,
+  current: PCRAnalysis,
+  rawTemplate: string,
+  executionSource: 'custom-key' | 'hosted-proxy',
+  t0: number
+): AgentTraceResult {
+  const tVerifyStart = nowMs();
+  let verifiedCandidates = verifyProposals(current, rawTemplate, llm.proposals);
+
+  // Closed-loop guarantee: if LLM proposals are all rejected by the SantaLucia gate,
+  // augment with deterministic verified candidates while preserving rejected LLM entries for transparency!
+  const hasPass = verifiedCandidates.some((c) => c.gateStatus === 'PASSED');
+  if (!hasPass) {
+    const local = generateLocalProposals(current, rawTemplate);
+    const localVerified = verifyProposals(current, rawTemplate, local.proposals.slice(0, 2));
+    verifiedCandidates = [...localVerified, ...verifiedCandidates];
+  }
+  const verifyMs = Number(Math.max(0.2, nowMs() - tVerifyStart).toFixed(1));
+  const clock = formatClockTime();
+
+  const totalMs = Number((nowMs() - t0).toFixed(1));
+  const passedCount = verifiedCandidates.filter((c) => c.gateStatus === 'PASSED').length;
+
+  return {
+    mode: 'gemini-live',
+    executionSource,
+    modelUsed: llm.modelUsed,
+    elapsedMs: totalMs,
+    biophysicist: {
+      ...llm.biophysicist,
+      elapsedMs: Number((llm.apiElapsedMs * 0.35).toFixed(1)),
+      timestampLabel: clock,
+    },
+    surgeon: {
+      strategy: llm.surgeonStrategy,
+      proposalsCount: verifiedCandidates.length,
+      elapsedMs: Number((llm.apiElapsedMs * 0.65).toFixed(1)),
+      timestampLabel: clock,
+    },
+    verifier: {
+      totalChecked: verifiedCandidates.length,
+      passedCount,
+      rejectedCount: verifiedCandidates.length - passedCount,
+      elapsedMs: verifyMs,
+      timestampLabel: clock,
+      engineBadge: 'Verified by SantaLucia Engine',
+      candidates: verifiedCandidates,
+    },
+  };
+}
+
+function runLocalOfflineTrace(
+  current: PCRAnalysis,
+  rawTemplate: string,
+  t0: number,
+  fallbackNotice?: string
+): AgentTraceResult {
   const tBioStart = nowMs();
   const diagnosis = buildDeterministicDiagnosis(current);
   const bioMs = Number(Math.max(0.2, nowMs() - tBioStart).toFixed(1));
@@ -876,6 +908,8 @@ export async function runClosedLoopOptimizer(
 
   return {
     mode: 'offline-deterministic',
+    executionSource: 'local-offline',
+    fallbackNotice,
     elapsedMs: totalMs,
     biophysicist: {
       ...diagnosis,
@@ -898,4 +932,47 @@ export async function runClosedLoopOptimizer(
       candidates: verified,
     },
   };
+}
+
+/**
+ * Run the full 3-step Closed-Loop Optimizer (Biophysicist -> Primer Surgeon -> Deterministic Verifier).
+ * Priority:
+ *   1. Custom Gemini API key saved in localStorage (direct REST call).
+ *   2. Hosted Vercel Serverless proxy (POST /api/optimize) with 8s timeout.
+ *   3. Silent seamless fallback to the deterministic local SantaLucia offline optimizer.
+ * ALWAYS enforces the deterministic local SantaLucia verifier as the final gate.
+ */
+export async function runClosedLoopOptimizer(
+  current: PCRAnalysis,
+  rawTemplate: string,
+  geminiApiKey?: string,
+  preferredModel: GeminiModelId = 'gemini-helium'
+): Promise<AgentTraceResult> {
+  const t0 = nowMs();
+  const hasKey = Boolean(geminiApiKey && geminiApiKey.trim().length > 10);
+
+  // 1. Custom API key saved in Settings (localStorage)
+  if (hasKey && geminiApiKey) {
+    try {
+      const llm = await callGeminiDirect(geminiApiKey, current, rawTemplate, preferredModel);
+      return finalizeLiveTrace(llm, current, rawTemplate, 'custom-key', t0);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Network error';
+      return runLocalOfflineTrace(
+        current,
+        rawTemplate,
+        t0,
+        `Gemini API (${preferredModel}) unavailable (${msg}) — seamlessly fell back to local deterministic biophysics optimizer.`
+      );
+    }
+  }
+
+  // 2. Hosted demo proxy (POST /api/optimize) with silent seamless fallback on error/429/503/timeout
+  try {
+    const llm = await callGeminiViaProxy(current, rawTemplate, preferredModel);
+    return finalizeLiveTrace(llm, current, rawTemplate, 'hosted-proxy', t0);
+  } catch {
+    // 3. Silent seamless fallback to deterministic local offline optimizer
+    return runLocalOfflineTrace(current, rawTemplate, t0);
+  }
 }

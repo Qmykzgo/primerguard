@@ -133,14 +133,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             spellCheck={false}
             value={draftKey}
             onChange={(e) => setDraftKey(e.target.value)}
-            placeholder="AIzaSy... (optional — blank uses offline engine)"
+            placeholder="AIzaSy... (optional — bypass demo rate limits)"
             className="w-full rounded-md border border-[#D4D4CE] bg-white px-3 py-2 font-mono text-xs text-[#141619] placeholder-[#9CA3AF] focus:border-[#0F4C81] focus:outline-none focus:ring-1 focus:ring-[#0F4C81]"
           />
           <p className="text-[11px] leading-relaxed text-[#5C636E]">
-            Leave blank to run the built-in{' '}
-            <strong className="text-[#141619]">deterministic offline optimizer</strong> (&lt;120 ms).
-            With an API key, live Gemini proposals remain gated by the local SantaLucia
-            thermodynamic verifier.
+            Hosted demo AI is enabled automatically. Optionally paste your own Gemini API key to
+            bypass demo rate limits.
           </p>
         </div>
 
@@ -194,9 +192,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         <div className="flex items-start gap-2 rounded-md border border-[#E4E4DE] bg-[#FAFAF8] p-3 text-[11px] text-[#5C636E]">
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#0F4C81]" aria-hidden="true" />
           <span>
-            Client-side only: your key stays in browser{' '}
-            <code className="font-mono text-[#141619]">localStorage</code> and is sent directly to{' '}
-            <code className="font-mono text-[#141619]">generativelanguage.googleapis.com</code>.
+            Custom keys stay strictly in browser{' '}
+            <code className="font-mono text-[#141619]">localStorage</code> and call{' '}
+            <code className="font-mono text-[#141619]">generativelanguage.googleapis.com</code>{' '}
+            directly. Without a key, requests use our hosted{' '}
+            <code className="font-mono text-[#141619]">/api/optimize</code> proxy with automatic
+            offline SantaLucia fallback.
           </span>
         </div>
 
@@ -211,7 +212,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               Remove Key
             </button>
           ) : (
-            <span className="font-mono text-[10px] text-[#6B7280]">Mode: Offline Local Engine</span>
+            <span className="font-mono text-[10px] text-[#6B7280]">
+              Mode: Hosted Demo AI (auto fallback)
+            </span>
           )}
 
           <div className="flex items-center gap-2">

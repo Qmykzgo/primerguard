@@ -136,7 +136,7 @@ export const OptimizerPanel: React.FC<OptimizerPanelProps> = ({
             Closed-Loop Optimizer
           </h2>
           <span className="font-mono text-[10px] text-[#5C636E]">
-            {hasApiKey ? selectedModel : 'Local Engine'}
+            {hasApiKey ? selectedModel : 'Hosted AI Auto'}
           </span>
         </div>
 
@@ -253,10 +253,16 @@ export const OptimizerPanel: React.FC<OptimizerPanelProps> = ({
             {/* Pipeline Progress & Execution Telemetry Strip */}
             <div className="space-y-2 rounded-md border border-[#E4E4DE] bg-[#FAFAF8] p-2.5">
               <div className="flex flex-wrap items-center justify-between gap-1 font-mono text-[10px] text-[#5C636E]">
-                <span className="font-semibold text-[#141619]">
+                <span className="inline-flex items-center gap-1.5 font-semibold text-[#141619]">
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      trace.mode === 'gemini-live' ? 'bg-[#047857]' : 'bg-[#6B7280]'
+                    }`}
+                    aria-hidden="true"
+                  />
                   {trace.mode === 'gemini-live'
-                    ? `LIVE: ${trace.modelUsed}`
-                    : 'OFFLINE DETERMINISTIC'}
+                    ? `Live Multi-Agent (${trace.modelUsed})`
+                    : 'Offline SantaLucia Engine'}
                 </span>
                 <span className="inline-flex items-center gap-1 font-semibold text-[#0F4C81] tabular-nums">
                   <Clock className="h-3 w-3" aria-hidden="true" />
