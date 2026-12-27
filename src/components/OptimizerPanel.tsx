@@ -26,6 +26,8 @@ interface OptimizerPanelProps {
   hasApiKey: boolean;
   selectedModel: GeminiModelId;
   appliedCandidateId: string | null;
+  syncTa: boolean;
+  onSyncTaChange: (sync: boolean) => void;
   onRunOptimize: () => void;
   onApplyPatch: (candidate: OptimizationCandidate, syncTa: boolean) => void;
 }
@@ -105,10 +107,11 @@ export const OptimizerPanel: React.FC<OptimizerPanelProps> = ({
   hasApiKey,
   selectedModel,
   appliedCandidateId,
+  syncTa,
+  onSyncTaChange,
   onRunOptimize,
   onApplyPatch,
 }) => {
-  const [syncTa, setSyncTa] = useState(true);
   const [revealedStage, setRevealedStage] = useState<number>(3);
 
   useEffect(() => {
@@ -169,7 +172,7 @@ export const OptimizerPanel: React.FC<OptimizerPanelProps> = ({
             <input
               type="checkbox"
               checked={syncTa}
-              onChange={(e) => setSyncTa(e.target.checked)}
+              onChange={(e) => onSyncTaChange(e.target.checked)}
               className="h-3.5 w-3.5 rounded border-[#CBD5E1] accent-[#0F4C81]"
             />
             <span>Sync Ta</span>
@@ -283,7 +286,7 @@ export const OptimizerPanel: React.FC<OptimizerPanelProps> = ({
                 </span>
               </div>
 
-              <div className="grid grid-cols-3 gap-1.5 font-mono text-[10px] tabular-nums">
+              <div className="grid grid-cols-3 gap-1 font-mono text-[9.5px] tracking-tight tabular-nums">
                 {[
                   { step: 1, label: '1. Biophys.', ms: trace.biophysicist.elapsedMs },
                   { step: 2, label: '2. Surgeon', ms: trace.surgeon.elapsedMs },
@@ -293,12 +296,12 @@ export const OptimizerPanel: React.FC<OptimizerPanelProps> = ({
                   return (
                     <div
                       key={s.step}
-                      className={`flex flex-col rounded-xs px-2 py-1 transition-colors ${
+                      className={`flex min-w-0 flex-col rounded-xs px-1.5 py-1 transition-colors ${
                         done ? 'bg-[#EFF6FF] text-[#0F4C81]' : 'bg-white text-[#64748B]'
                       }`}
                     >
-                      <span className="truncate font-semibold">{s.label}</span>
-                      <span className="whitespace-nowrap text-[9.5px] opacity-85">
+                      <span className="whitespace-nowrap font-semibold">{s.label}</span>
+                      <span className="whitespace-nowrap text-[9px] opacity-85">
                         {done ? formatMs(s.ms) : 'running...'}
                       </span>
                     </div>

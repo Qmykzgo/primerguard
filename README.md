@@ -28,7 +28,7 @@ PrimerGuard catches failing PCR primers *before* you order oligos or touch a pip
 - **High-Throughput Batch QC (`BatchQCModal.tsx`)**
   - Paste CSV/TSV (`Name, Forward, Reverse`) or load the built-in 6-pair lab panel (`2 Healthy · 2 Warning · 2 Critical`) to score and sort pairs client-side in a few milliseconds, then jump straight into debugging with **Debug in IDE**.
 - **4 Built-in Diagnostic Presets (`src/bio/presets.ts`)**
-  - *Optimal 16S rRNA Pair*, *PCR Killer: 3′ Hetero-Dimer*, *Hairpin + 9°C Tm Mismatch*, and *Off-Target Mispriming*.
+  - *Optimal Synthetic Pair*, *PCR Killer: 3′ Hetero-Dimer*, *Hairpin + 9°C Tm Mismatch*, and *Off-Target Mispriming*.
 
 ---
 
@@ -106,7 +106,7 @@ npm test
 
 Runs Vitest (`src/bio/bio.test.ts`) — **13/13 tests passing**:
 - **Thermodynamics Engine (6 tests):** All 16 SantaLucia (1998) dinucleotide steps, reverse complement, self-complementary symmetry correction, `[Na⁺]`/`[Mg²⁺]`/`[dNTP]` chelation monotonicity, GC%/3′-clamp/poly-X detection, and Boltzmann midpoint (`θ = 0.5` at `Tm`).
-- **Secondary Structures & Presets (5 tests):** 3′-end dimer and hairpin gating edge cases, Optimal 16S rRNA, 3′ Hetero-Dimer, Hairpin + ΔTm mismatch, and Off-Target 2-band mispriming.
+- **Secondary Structures & Presets (5 tests):** 3′-end dimer and hairpin gating edge cases, Optimal Synthetic, 3′ Hetero-Dimer, Hairpin + ΔTm mismatch, and Off-Target 2-band mispriming.
 - **Closed-Loop Optimizer (2 tests):** Deterministic fallback converges all 3 failing presets to verified single-amplicon pairs scoring `≥ 90/100`, plus sequence diff verification.
 
 *(Use `npm run test:watch` for watch mode.)*
@@ -125,6 +125,15 @@ Runs Vitest (`src/bio/bio.test.ts`) — **13/13 tests passing**:
 - Input validation: rejects empty prompts, prompts `> 8000` characters, or unsupported models (`400`).
 - Protection: in-memory per-IP rate limit of **20 requests/hour** (`429`) and an `18 s` upstream timeout (`504`).
 - Graceful degradation: if `GEMINI_API_KEY` is unset (`503 { fallback: true }`), rate-limited, or times out, the client silently falls back to the local deterministic optimizer — and users can also supply their own Gemini API key in **Settings**.
+
+---
+
+## Current Limitations
+
+- **Single primer pair scope:** PrimerGuard v1.0 evaluates one forward/reverse primer pair at a time (no multiplex cross-dimer matrix yet).
+- **Sliding-window secondary structures:** Dimer and hairpin screening uses a fast (`< 2 ms`) contiguous sliding-window algorithm rather than full dynamic-programming folding with internal bulges and mismatches (e.g., `primer3/thal`).
+- **Template-bounded specificity:** Template scanning detects convergent `F×R` amplicons on the pasted template only — it does not check `F×F`/`R×R` homoprimer products or run whole-genome BLAST.
+- **Computational verification only:** Thermodynamic equations and edge cases are verified via 13 automated Vitest unit tests rather than wet-lab gel electrophoresis benchmarks.
 
 ---
 

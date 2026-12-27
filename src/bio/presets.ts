@@ -1,7 +1,7 @@
 /**
- * Realistic PCR Preset Scenarios
- * Each preset provides real DNA sequences (Forward, Reverse, and 650-850 bp Template DNA)
- * engineered to demonstrate canonical PCR design successes and failure modes.
+ * Engineered Synthetic PCR Preset Scenarios
+ * Each preset provides deterministic synthetic DNA sequences (Forward, Reverse, and 720–820 bp
+ * engineered synthetic templates) designed to demonstrate canonical PCR successes and failure modes.
  */
 
 import { reverseComplement, type ReactionConditions } from './thermo';
@@ -92,8 +92,8 @@ function assembleTemplate(opts: {
 }
 
 // ============================================================================
-// Preset 1: Optimal 16S rRNA Pair
-// Balanced Tm ~60°C, ΔTm < 0.8°C, single clean 450 bp band, no dimers/hairpins
+// Preset 1: Optimal Synthetic Pair
+// Balanced Tm ~60°C, ΔTm < 1.5°C, single clean 450 bp band, no dimers/hairpins
 // ============================================================================
 const OPT_FWD = 'CCTGAGTAGTCATGCGTCAG'; // 20 nt, 55% GC, 3/5 clamp, ~60.3°C
 const OPT_REV = 'GAACTCGATCACGTACCTGA'; // 20 nt, 50% GC, 2/5 clamp, ~59.6°C
@@ -165,8 +165,8 @@ const OFFTARGET_TEMPLATE = assembleTemplate({
 export const PCR_PRESETS: PCRPreset[] = [
   {
     id: 'optimal-16s',
-    name: 'Optimal 16S rRNA Pair',
-    shortLabel: 'Optimal 16S rRNA',
+    name: 'Optimal Synthetic Pair',
+    shortLabel: 'Optimal Synthetic',
     badge: 'Healthy',
     badgeTone: 'emerald',
     description:

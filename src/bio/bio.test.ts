@@ -62,8 +62,8 @@ describe('SantaLucia (1998) Thermodynamics Engine', () => {
   });
 });
 
-describe('Secondary Structures & 4 Realistic Presets', () => {
-  it('Preset 1 (Optimal 16S rRNA Pair) has balanced ~60°C Tm, clean 450bp band, no dimers', () => {
+describe('Secondary Structures & 4 Synthetic Presets', () => {
+  it('Preset 1 (Optimal Synthetic Pair) has balanced ~60°C Tm, clean 450bp band, no dimers', () => {
     const preset = PCR_PRESETS.find((p) => p.id === 'optimal-16s')!;
     const res = analyzePCR(preset.forward, preset.reverse, preset.template, preset.defaultConditions);
     console.log('[Preset 1]', {

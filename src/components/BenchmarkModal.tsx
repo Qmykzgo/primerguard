@@ -18,7 +18,7 @@ const VERIFICATION_CHECKS = [
     suite: 'Secondary Structures & Presets',
     count: '5 tests',
     detail:
-      'Sliding-window 3′-end dimer & hairpin gating (including edge cases), Optimal 16S rRNA (100/100, 450 bp), 3′ Hetero-Dimer (ΔG = −8.08 kcal/mol), Hairpin + ΔTm mismatch (ΔG = −6.78 kcal/mol, ΔTm = 8.5°C), and Off-Target 2-band mispriming (520 bp & 265 bp).',
+      'Sliding-window 3′-end dimer & hairpin gating (including edge cases), Optimal Synthetic (100/100, 450 bp), 3′ Hetero-Dimer (ΔG = −8.08 kcal/mol), Hairpin + ΔTm mismatch (ΔG = −6.78 kcal/mol, ΔTm = 8.5°C), and Off-Target 2-band mispriming (520 bp & 265 bp).',
   },
   {
     suite: 'Closed-Loop Optimizer',

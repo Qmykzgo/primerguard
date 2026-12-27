@@ -725,7 +725,7 @@ export function analyzePCR(
 
   const deltaTm = Math.abs(forward.tm - reverse.tm);
   const minTm = Math.min(forward.tm, reverse.tm);
-  const recommendedTa = Number(Math.max(45, Math.min(72, minTm - 2)).toFixed(1));
+  const recommendedTa = Number(Math.max(45, Math.min(72, minTm - 3)).toFixed(1));
 
   const heteroDimer = scanDimer(forward.sequence, reverse.sequence, 'hetero', conditions);
   const fwdSelfDimer = scanDimer(forward.sequence, forward.sequence, 'fwd-self', conditions);

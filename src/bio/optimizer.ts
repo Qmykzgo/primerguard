@@ -653,7 +653,7 @@ function buildOptimizerPrompt(current: PCRAnalysis, rawTemplate: string): string
 2. Primer Surgeon Agent: Propose 2 to 3 improved candidate primer pairs (18-24 nt each) extracted directly from the provided template windows:
    - Forward primers MUST be exact substrings of templateForwardWindow5to3.
    - Reverse primers MUST be exact reverse complements of substrings of templateReverseWindow5to3Sense.
-   - Target: balanced Tm ~58-62°C (ΔTm <= 2°C), no 3'-end dimers, no hairpins, single amplicon.
+   - Target: balanced Tm ~58-62°C (ΔTm <= 3°C), no 3'-end dimers, no hairpins, single amplicon.
 
 Computed Telemetry JSON:
 ${JSON.stringify(telemetry, null, 2)}

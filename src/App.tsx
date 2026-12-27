@@ -86,7 +86,19 @@ export function App() {
   const [forwardSeq, setForwardSeq] = useState<string>(defaultPreset.forward);
   const [reverseSeq, setReverseSeq] = useState<string>(defaultPreset.reverse);
   const [templateSeq, setTemplateSeq] = useState<string>(defaultPreset.template);
-  const [conditions, setConditions] = useState<ReactionConditions>(defaultPreset.defaultConditions);
+  const [syncTa, setSyncTa] = useState<boolean>(true);
+  const [conditions, setConditions] = useState<ReactionConditions>(() => {
+    const initialAnalysis = analyzePCR(
+      defaultPreset.forward,
+      defaultPreset.reverse,
+      defaultPreset.template,
+      defaultPreset.defaultConditions
+    );
+    return {
+      ...defaultPreset.defaultConditions,
+      annealingTemp: initialAnalysis.recommendedTa,
+    };
+  });
   const [templateOpen, setTemplateOpen] = useState<boolean>(false);
 
   const [optimizerTrace, setOptimizerTrace] = useState<AgentTraceResult | null>(null);
@@ -107,11 +119,20 @@ export function App() {
   );
 
   const loadPreset = (preset: PCRPreset) => {
+    const presetAnalysis = analyzePCR(
+      preset.forward,
+      preset.reverse,
+      preset.template,
+      preset.defaultConditions
+    );
     setActivePresetId(preset.id);
     setForwardSeq(preset.forward);
     setReverseSeq(preset.reverse);
     setTemplateSeq(preset.template);
-    setConditions({ ...preset.defaultConditions });
+    setConditions({
+      ...preset.defaultConditions,
+      annealingTemp: syncTa ? presetAnalysis.recommendedTa : preset.defaultConditions.annealingTemp,
+    });
     setOptimizerTrace(null);
     setAppliedCandidateId(null);
   };
@@ -454,15 +475,25 @@ export function App() {
               </h2>
               <button
                 type="button"
-                onClick={() =>
-                  setConditions({
+                onClick={() => {
+                  const defaultBuffer: ReactionConditions = {
                     naConc: 50,
                     mgConc: 1.5,
                     dntpConc: 0.2,
                     primerConc: 250,
-                    annealingTemp: Number(analysis.recommendedTa.toFixed(0)),
-                  })
-                }
+                    annealingTemp: 58,
+                  };
+                  const resetAnalysis = analyzePCR(
+                    forwardSeq,
+                    reverseSeq,
+                    templateSeq,
+                    defaultBuffer
+                  );
+                  setConditions({
+                    ...defaultBuffer,
+                    annealingTemp: resetAnalysis.recommendedTa,
+                  });
+                }}
                 title="Reset buffer defaults"
                 className="inline-flex items-center gap-1 rounded-xs px-1.5 py-0.5 text-[11px] font-medium text-[#475569] transition hover:bg-[#F1F5F9] hover:text-[#0F172A]"
               >
@@ -525,8 +556,8 @@ export function App() {
           {/* Top KPI Strip — only PCR Health KPI receives focal shadow elevation */}
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-6">
             {/* Fwd Tm */}
-            <div className="rounded-md border border-[#E2E8F0] bg-white px-3 py-2.5">
-              <div className="whitespace-nowrap text-[10px] font-semibold tracking-wider text-[#475569] uppercase">
+            <div className="rounded-md border border-[#E2E8F0] bg-white px-2.5 py-2.5">
+              <div className="whitespace-nowrap text-[10px] font-semibold tracking-wide text-[#475569] uppercase">
                 Fwd Tm
               </div>
               <div className="mt-0.5 whitespace-nowrap font-mono text-lg font-bold text-[#0F4C81] tabular-nums">
@@ -538,8 +569,8 @@ export function App() {
             </div>
 
             {/* Rev Tm */}
-            <div className="rounded-md border border-[#E2E8F0] bg-white px-3 py-2.5">
-              <div className="whitespace-nowrap text-[10px] font-semibold tracking-wider text-[#475569] uppercase">
+            <div className="rounded-md border border-[#E2E8F0] bg-white px-2.5 py-2.5">
+              <div className="whitespace-nowrap text-[10px] font-semibold tracking-wide text-[#475569] uppercase">
                 Rev Tm
               </div>
               <div className="mt-0.5 whitespace-nowrap font-mono text-lg font-bold text-[#E11D48] tabular-nums">
@@ -552,13 +583,13 @@ export function App() {
 
             {/* ΔTm */}
             <div
-              className={`rounded-md border px-3 py-2.5 ${
+              className={`rounded-md border px-2.5 py-2.5 ${
                 deltaTmDanger
                   ? 'border-[#FECDD3] bg-[#FFF1F2]'
                   : 'border-[#E2E8F0] bg-white'
               }`}
             >
-              <div className="whitespace-nowrap text-[10px] font-semibold tracking-wider text-[#475569] uppercase">
+              <div className="whitespace-nowrap text-[10px] font-semibold tracking-wide text-[#475569] uppercase">
                 ΔTm Gap
               </div>
               <div
@@ -575,7 +606,7 @@ export function App() {
 
             {/* Worst Dimer ΔG */}
             <div
-              className={`rounded-md border px-3 py-2.5 ${
+              className={`rounded-md border px-2.5 py-2.5 ${
                 dimerDanger
                   ? 'border-[#FECDD3] bg-[#FFF1F2]'
                   : dimerWarn
@@ -583,7 +614,7 @@ export function App() {
                     : 'border-[#E2E8F0] bg-white'
               }`}
             >
-              <div className="whitespace-nowrap text-[10px] font-semibold tracking-wider text-[#475569] uppercase">
+              <div className="whitespace-nowrap text-[10px] font-semibold tracking-tight text-[#475569] uppercase">
                 Worst Dimer
               </div>
               <div
@@ -604,7 +635,7 @@ export function App() {
 
             {/* Worst Hairpin ΔG */}
             <div
-              className={`rounded-md border px-3 py-2.5 ${
+              className={`rounded-md border px-2.5 py-2.5 ${
                 hairpinDanger
                   ? 'border-[#FECDD3] bg-[#FFF1F2]'
                   : hairpinWarn
@@ -612,7 +643,7 @@ export function App() {
                     : 'border-[#E2E8F0] bg-white'
               }`}
             >
-              <div className="whitespace-nowrap text-[10px] font-semibold tracking-wider text-[#475569] uppercase">
+              <div className="whitespace-nowrap text-[10px] font-semibold tracking-wide text-[#475569] uppercase">
                 Hairpin ΔG
               </div>
               <div
@@ -634,8 +665,8 @@ export function App() {
             </div>
 
             {/* Overall Health Score — Primary Focal KPI */}
-            <div className={`focal-card rounded-md border px-3 py-2.5 ${healthSurface}`}>
-              <div className="whitespace-nowrap text-[10px] font-semibold tracking-wider text-[#334155] uppercase">
+            <div className={`focal-card rounded-md border px-2.5 py-2.5 ${healthSurface}`}>
+              <div className="whitespace-nowrap text-[10px] font-semibold tracking-wide text-[#334155] uppercase">
                 PCR Health
               </div>
               <div
@@ -726,6 +757,8 @@ export function App() {
             hasApiKey={hasApiKey}
             selectedModel={selectedModel}
             appliedCandidateId={appliedCandidateId}
+            syncTa={syncTa}
+            onSyncTaChange={setSyncTa}
             onRunOptimize={handleRunOptimizer}
             onApplyPatch={handleApplyPatch}
           />

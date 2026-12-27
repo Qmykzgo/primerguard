@@ -218,38 +218,38 @@ export const ThermocyclerProtocol: React.FC<ThermocyclerProtocolProps> = ({
       {activeTab === 'cycler' ? (
         <>
           {/* Compact Clinical Cycling Table */}
-          <div className="overflow-hidden rounded-sm bg-[#F8FAFC]">
+          <div className="overflow-x-auto rounded-sm bg-[#F8FAFC]">
             <table className="w-full border-collapse text-left font-mono text-[11px] tabular-nums">
               <thead>
-                <tr className="border-b border-[#E2E8F0] text-[9.5px] tracking-wider text-[#64748B] uppercase">
-                  <th className="px-2 py-1.5 font-semibold">Step</th>
-                  <th className="whitespace-nowrap px-1.5 py-1.5 text-right font-semibold">Temp</th>
-                  <th className="whitespace-nowrap px-1.5 py-1.5 text-right font-semibold">Time</th>
-                  <th className="whitespace-nowrap px-2 py-1.5 text-right font-semibold">Cyc</th>
+                <tr className="border-b border-[#E2E8F0] text-[9.5px] tracking-wide text-[#64748B] uppercase">
+                  <th className="px-1.5 py-1.5 font-semibold">Step</th>
+                  <th className="whitespace-nowrap px-1 py-1.5 text-right font-semibold">Temp</th>
+                  <th className="whitespace-nowrap px-1 py-1.5 text-right font-semibold">Time</th>
+                  <th className="whitespace-nowrap px-1.5 py-1.5 text-right font-semibold">Cyc</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2E8F0]">
                 <tr className="bg-white">
-                  <td className="px-2 py-1.5 text-[#475569]">Init. Denat.</td>
-                  <td className="whitespace-nowrap px-1.5 py-1.5 text-right text-[#0F172A]">95.0°C</td>
-                  <td className="whitespace-nowrap px-1.5 py-1.5 text-right text-[#475569]">3 min</td>
-                  <td className="whitespace-nowrap px-2 py-1.5 text-right text-[#64748B]">1×</td>
+                  <td className="px-1.5 py-1.5 text-[#475569]">Init. Denat.</td>
+                  <td className="whitespace-nowrap px-1 py-1.5 text-right text-[#0F172A]">95.0°C</td>
+                  <td className="whitespace-nowrap px-1 py-1.5 text-right text-[#475569]">3 min</td>
+                  <td className="whitespace-nowrap px-1.5 py-1.5 text-right text-[#64748B]">1×</td>
                 </tr>
                 <tr className="bg-[#F8FAFC]">
-                  <td className="border-l-2 border-[#0F4C81] px-2 py-1.5 text-[#0F172A]">
+                  <td className="border-l-2 border-[#0F4C81] px-1.5 py-1.5 text-[#0F172A]">
                     Denaturation
                   </td>
-                  <td className="whitespace-nowrap px-1.5 py-1.5 text-right text-[#0F172A]">95.0°C</td>
-                  <td className="whitespace-nowrap px-1.5 py-1.5 text-right text-[#475569]">30 s</td>
+                  <td className="whitespace-nowrap px-1 py-1.5 text-right text-[#0F172A]">95.0°C</td>
+                  <td className="whitespace-nowrap px-1 py-1.5 text-right text-[#475569]">30 s</td>
                   <td
                     rowSpan={3}
-                    className="whitespace-nowrap border-l border-[#E2E8F0] bg-white px-2 py-1.5 text-right align-middle font-bold text-[#0F4C81]"
+                    className="whitespace-nowrap border-l border-[#E2E8F0] bg-white px-1.5 py-1.5 text-right align-middle font-bold text-[#0F4C81]"
                   >
                     {cycles}×
                   </td>
                 </tr>
                 <tr className="bg-[#F8FAFC]">
-                  <td className="border-l-2 border-[#0F4C81] px-2 py-1.5 text-[#0F172A]">
+                  <td className="border-l-2 border-[#0F4C81] px-1.5 py-1.5 text-[#0F172A]">
                     <span className="inline-flex items-center gap-1">
                       Annealing
                       {taDiffers && onSyncTa && (
@@ -264,25 +264,25 @@ export const ThermocyclerProtocol: React.FC<ThermocyclerProtocolProps> = ({
                       )}
                     </span>
                   </td>
-                  <td className="whitespace-nowrap px-1.5 py-1.5 text-right font-semibold text-[#0F4C81]">
+                  <td className="whitespace-nowrap px-1 py-1.5 text-right font-semibold text-[#0F4C81]">
                     {optimalTa.toFixed(1)}°C
                   </td>
-                  <td className="whitespace-nowrap px-1.5 py-1.5 text-right text-[#475569]">30 s</td>
+                  <td className="whitespace-nowrap px-1 py-1.5 text-right text-[#475569]">30 s</td>
                 </tr>
                 <tr className="bg-[#F8FAFC]">
-                  <td className="border-l-2 border-[#0F4C81] px-2 py-1.5 text-[#0F172A]">
+                  <td className="border-l-2 border-[#0F4C81] px-1.5 py-1.5 text-[#0F172A]">
                     Extension
                   </td>
-                  <td className="whitespace-nowrap px-1.5 py-1.5 text-right text-[#0F172A]">72.0°C</td>
-                  <td className="whitespace-nowrap px-1.5 py-1.5 text-right font-semibold text-[#0F172A]">
+                  <td className="whitespace-nowrap px-1 py-1.5 text-right text-[#0F172A]">72.0°C</td>
+                  <td className="whitespace-nowrap px-1 py-1.5 text-right font-semibold text-[#0F172A]">
                     {formatDuration(extensionSec)}
                   </td>
                 </tr>
                 <tr className="bg-white">
-                  <td className="px-2 py-1.5 text-[#475569]">Final Ext.</td>
-                  <td className="whitespace-nowrap px-1.5 py-1.5 text-right text-[#0F172A]">72.0°C</td>
-                  <td className="whitespace-nowrap px-1.5 py-1.5 text-right text-[#475569]">5 min</td>
-                  <td className="whitespace-nowrap px-2 py-1.5 text-right text-[#64748B]">1×</td>
+                  <td className="px-1.5 py-1.5 text-[#475569]">Final Ext.</td>
+                  <td className="whitespace-nowrap px-1 py-1.5 text-right text-[#0F172A]">72.0°C</td>
+                  <td className="whitespace-nowrap px-1 py-1.5 text-right text-[#475569]">5 min</td>
+                  <td className="whitespace-nowrap px-1.5 py-1.5 text-right text-[#64748B]">1×</td>
                 </tr>
               </tbody>
             </table>
@@ -366,13 +366,15 @@ export const ThermocyclerProtocol: React.FC<ThermocyclerProtocolProps> = ({
           )}
 
           {/* Master Mix Table */}
-          <div className="overflow-hidden rounded-sm">
+          <div className="overflow-x-auto rounded-sm">
             <table className="w-full border-collapse text-left font-mono text-[10.5px] tabular-nums">
               <thead>
-                <tr className="border-b border-[#E2E8F0] text-[9.5px] tracking-wider text-[#64748B] uppercase">
-                  <th className="px-1.5 py-1 font-semibold">Reagent</th>
-                  <th className="whitespace-nowrap px-1.5 py-1 text-right font-semibold">1× µL</th>
-                  <th className="whitespace-nowrap px-1.5 py-1 text-right font-semibold">
+                <tr className="border-b border-[#E2E8F0] text-[9.5px] tracking-wider text-[#64748B]">
+                  <th className="px-1.5 py-1 font-semibold uppercase">Reagent</th>
+                  <th className="whitespace-nowrap px-1.5 py-1 text-right font-semibold normal-case tracking-normal">
+                    1× µL
+                  </th>
+                  <th className="whitespace-nowrap px-1.5 py-1 text-right font-semibold normal-case tracking-normal">
                     {effectiveN.toFixed(includeOverage ? 1 : 0)}× µL
                   </th>
                 </tr>
@@ -380,7 +382,7 @@ export const ThermocyclerProtocol: React.FC<ThermocyclerProtocolProps> = ({
               <tbody className="divide-y divide-[#F1F5F9]">
                 {reagents.map((r) => (
                   <tr key={r.name} className={r.isWater && isOverflow ? 'bg-[#FFF1F2]' : ''}>
-                    <td className="whitespace-nowrap px-1.5 py-0.5 font-sans text-[10.5px] text-[#0F172A]">
+                    <td className="px-1.5 py-0.5 font-sans text-[10.5px] leading-tight text-[#0F172A]">
                       {r.name}{' '}
                       <span className="font-mono text-[9.5px] text-[#64748B]">({r.spec})</span>
                     </td>
