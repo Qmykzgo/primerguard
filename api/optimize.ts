@@ -14,7 +14,7 @@ type AllowedModel = 'gemini-helium' | 'gemini-3.5-flash-lite';
 const MAX_PROMPT_LENGTH = 8000;
 const RATE_LIMIT_MAX_REQUESTS = 20;
 const RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000; // 1 hour
-const UPSTREAM_TIMEOUT_MS = 7500;
+const UPSTREAM_TIMEOUT_MS = 18000;
 
 interface RateLimitEntry {
   count: number;
@@ -120,7 +120,7 @@ export async function POST(request: Request): Promise<Response> {
     );
   }
 
-  let selectedModel: AllowedModel = 'gemini-helium';
+  let selectedModel: AllowedModel = 'gemini-3.5-flash-lite';
   if (model !== undefined) {
     if (!isAllowedModel(model)) {
       return jsonResponse(
@@ -159,6 +159,15 @@ export async function POST(request: Request): Promise<Response> {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS);
 
+  const generationConfig: Record<string, unknown> = {
+    temperature: 0.2,
+    maxOutputTokens: 1024,
+    responseMimeType: 'application/json',
+  };
+  if (selectedModel === 'gemini-helium') {
+    generationConfig.thinkingConfig = { thinkingBudget: 0 };
+  }
+
   try {
     const upstreamRes = await fetch(endpoint, {
       method: 'POST',
@@ -168,11 +177,7 @@ export async function POST(request: Request): Promise<Response> {
       },
       body: JSON.stringify({
         contents: [{ role: 'user', parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature: 0.2,
-          maxOutputTokens: 1024,
-          responseMimeType: 'application/json',
-        },
+        generationConfig,
       }),
       signal: controller.signal,
     });

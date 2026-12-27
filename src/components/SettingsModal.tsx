@@ -173,7 +173,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       </span>
                       <span
                         className={`rounded-sm border px-1.5 py-0.5 font-mono text-[9.5px] font-semibold ${
-                          opt.tag === 'Default'
+                          opt.tag.includes('Default')
                             ? 'border-[#0F4C81]/30 bg-white text-[#0F4C81]'
                             : 'border-[#E4E4DE] bg-white text-[#5C636E]'
                         }`}

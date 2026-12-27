@@ -17,16 +17,16 @@ export const GEMINI_MODEL_OPTIONS: {
   description: string;
 }[] = [
   {
-    id: 'gemini-helium',
-    label: 'gemini-helium',
-    tag: 'Default',
-    description: 'High-precision biophysical reasoning & primer window design',
-  },
-  {
     id: 'gemini-3.5-flash-lite',
     label: 'gemini-3.5-flash-lite',
-    tag: 'Fast',
-    description: 'Low-latency candidate generation for rapid iteration',
+    tag: 'Fast · Default',
+    description: 'Low-latency candidate generation (1.5–3s typical)',
+  },
+  {
+    id: 'gemini-helium',
+    label: 'gemini-helium',
+    tag: 'Optional',
+    description: 'High-precision biophysical reasoning & primer window design',
   },
 ];
 
@@ -589,7 +589,7 @@ function verifyProposals(
   });
 }
 
-const PROXY_TIMEOUT_MS = 8000;
+const PROXY_TIMEOUT_MS = 20000;
 
 interface ParsedGeminiOutput {
   modelUsed: string;
@@ -756,28 +756,33 @@ async function callGeminiDirect(
   apiKey: string,
   current: PCRAnalysis,
   rawTemplate: string,
-  preferredModel: GeminiModelId = 'gemini-helium'
+  preferredModel: GeminiModelId = 'gemini-3.5-flash-lite'
 ): Promise<ParsedGeminiOutput> {
   const tStart = nowMs();
   const prompt = buildOptimizerPrompt(current, rawTemplate);
 
   const fallbackModel: GeminiModelId =
-    preferredModel === 'gemini-helium' ? 'gemini-3.5-flash-lite' : 'gemini-helium';
+    preferredModel === 'gemini-3.5-flash-lite' ? 'gemini-helium' : 'gemini-3.5-flash-lite';
   const models: GeminiModelId[] = [preferredModel, fallbackModel];
   let lastError = '';
 
   for (const model of models) {
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey.trim())}`;
+    const generationConfig: Record<string, unknown> = {
+      temperature: 0.2,
+      maxOutputTokens: 1024,
+      responseMimeType: 'application/json',
+    };
+    if (model === 'gemini-helium') {
+      generationConfig.thinkingConfig = { thinkingBudget: 0 };
+    }
+
     const res = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         contents: [{ role: 'user', parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature: 0.2,
-          maxOutputTokens: 1024,
-          responseMimeType: 'application/json',
-        },
+        generationConfig,
       }),
     });
 
@@ -794,12 +799,12 @@ async function callGeminiDirect(
 }
 
 /**
- * Hosted Vercel Serverless Function proxy call (POST /api/optimize) with an 8s timeout.
+ * Hosted Vercel Serverless Function proxy call (POST /api/optimize) with a 20s timeout.
  */
 async function callGeminiViaProxy(
   current: PCRAnalysis,
   rawTemplate: string,
-  preferredModel: GeminiModelId = 'gemini-helium'
+  preferredModel: GeminiModelId = 'gemini-3.5-flash-lite'
 ): Promise<ParsedGeminiOutput> {
   const tStart = nowMs();
   const prompt = buildOptimizerPrompt(current, rawTemplate);
@@ -938,7 +943,7 @@ function runLocalOfflineTrace(
  * Run the full 3-step Closed-Loop Optimizer (Biophysicist -> Primer Surgeon -> Deterministic Verifier).
  * Priority:
  *   1. Custom Gemini API key saved in localStorage (direct REST call).
- *   2. Hosted Vercel Serverless proxy (POST /api/optimize) with 8s timeout.
+ *   2. Hosted Vercel Serverless proxy (POST /api/optimize) with 20s timeout.
  *   3. Silent seamless fallback to the deterministic local SantaLucia offline optimizer.
  * ALWAYS enforces the deterministic local SantaLucia verifier as the final gate.
  */
@@ -946,7 +951,7 @@ export async function runClosedLoopOptimizer(
   current: PCRAnalysis,
   rawTemplate: string,
   geminiApiKey?: string,
-  preferredModel: GeminiModelId = 'gemini-helium'
+  preferredModel: GeminiModelId = 'gemini-3.5-flash-lite'
 ): Promise<AgentTraceResult> {
   const t0 = nowMs();
   const hasKey = Boolean(geminiApiKey && geminiApiKey.trim().length > 10);

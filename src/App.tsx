@@ -39,7 +39,7 @@ function getStoredModel(): GeminiModelId {
   } catch {
     // ignore
   }
-  return 'gemini-helium';
+  return 'gemini-3.5-flash-lite';
 }
 
 /** Classic bioinformatics nucleotide color ribbon for light lab surfaces */
