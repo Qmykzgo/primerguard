@@ -81,16 +81,18 @@ export interface AgentTraceResult {
   modelUsed?: string;
   fallbackNotice?: string;
   elapsedMs: number;
+  /** Actual single-request Gemini API duration (live mode only; plays Biophysicist + Surgeon roles). */
+  llmCallElapsedMs?: number;
   biophysicist: {
     summary: string;
     findings: string[];
-    elapsedMs: number;
+    elapsedMs: number | null;
     timestampLabel: string;
   };
   surgeon: {
     strategy: string;
     proposalsCount: number;
-    elapsedMs: number;
+    elapsedMs: number | null;
     timestampLabel: string;
   };
   verifier: {
@@ -241,7 +243,7 @@ export function buildDeterministicDiagnosis(analysis: PCRAnalysis): {
   return { summary, findings };
 }
 
-interface RawProposal {
+export interface RawProposal {
   label: string;
   rationale: string;
   forward: string;
@@ -508,7 +510,7 @@ export function generateLocalProposals(
  * Deterministic SantaLucia Thermodynamic Gate Verifier.
  * Re-runs every proposed candidate through thermo.ts + structures.ts and assigns PASSED / REJECTED gates.
  */
-function verifyProposals(
+export function verifyProposals(
   current: PCRAnalysis,
   rawTemplate: string,
   proposals: RawProposal[]
@@ -521,6 +523,8 @@ function verifyProposals(
     ampliconCount: current.templateScan.amplicons.length,
     primaryAmpliconBp: current.templateScan.amplicons[0]?.length ?? null,
   };
+
+  const cleanedTemplate = cleanSequence(rawTemplate);
 
   return proposals.map((prop, idx) => {
     const fwdClean = cleanSequence(prop.forward);
@@ -549,7 +553,10 @@ function verifyProposals(
       noCritical3PrimeDimer: !verified.worstDimer.isCritical3Prime,
       noSevereHairpin: !verified.worstHairpin || verified.worstHairpin.dG > -4.5,
       singleAmplicon:
-        rawTemplate.trim().length < 50 || verified.templateScan.amplicons.length === 1,
+        rawTemplate.trim().length < 50 ||
+        (verified.templateScan.amplicons.length === 1 &&
+          cleanedTemplate.includes(fwdClean) &&
+          cleanedTemplate.includes(reverseComplement(revClean))),
     };
 
     const allGatesPassed =
@@ -864,15 +871,16 @@ function finalizeLiveTrace(
     executionSource,
     modelUsed: llm.modelUsed,
     elapsedMs: totalMs,
+    llmCallElapsedMs: llm.apiElapsedMs,
     biophysicist: {
       ...llm.biophysicist,
-      elapsedMs: Number((llm.apiElapsedMs * 0.35).toFixed(1)),
+      elapsedMs: null,
       timestampLabel: clock,
     },
     surgeon: {
       strategy: llm.surgeonStrategy,
       proposalsCount: verifiedCandidates.length,
-      elapsedMs: Number((llm.apiElapsedMs * 0.65).toFixed(1)),
+      elapsedMs: null,
       timestampLabel: clock,
     },
     verifier: {

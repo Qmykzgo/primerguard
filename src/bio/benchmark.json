@@ -1,10 +1,10 @@
 {
   "status": "verified",
-  "statusLabel": "13/13 Automated Unit Tests Passing",
+  "statusLabel": "14/14 Automated Unit Tests Passing",
   "verificationEngine": "Vitest (src/bio/bio.test.ts) · 100% deterministic client-side TypeScript engine",
   "suiteSummary": {
-    "totalTests": 13,
-    "passingTests": 13,
+    "totalTests": 14,
+    "passingTests": 14,
     "groups": [
       {
         "name": "Thermodynamics Engine",
@@ -18,8 +18,8 @@
       },
       {
         "name": "Closed-Loop Optimizer",
-        "tests": 2,
-        "scope": "Deterministic offline convergence on all 3 failing presets (score >= 90/100, 1 band) and LCS sequence diff"
+        "tests": 3,
+        "scope": "Deterministic offline convergence on all 3 failing presets (score >= 90/100, 1 band), exact template-match gate rejecting mutated primers, and LCS sequence diff"
       }
     ]
   },

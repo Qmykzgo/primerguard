@@ -9,7 +9,7 @@ import {
 } from './thermo';
 import { analyzePCR, scanDimer, scanHairpin } from './structures';
 import { PCR_PRESETS } from './presets';
-import { computeSequenceDiff, runClosedLoopOptimizer } from './optimizer';
+import { computeSequenceDiff, runClosedLoopOptimizer, verifyProposals } from './optimizer';
 
 describe('SantaLucia (1998) Thermodynamics Engine', () => {
   it('contains all 16 dinucleotide nearest-neighbor parameters', () => {
@@ -179,5 +179,37 @@ describe('Closed-Loop Deterministic Optimizer', () => {
     const diff = computeSequenceDiff('ATGCGT', 'ATAGGT');
     expect(diff.some((s) => s.type === 'removed')).toBe(true);
     expect(diff.some((s) => s.type === 'added')).toBe(true);
+  });
+
+  it('rejects a mutated primer (2 bp off the template) via the exact template-match gate', () => {
+    const preset = PCR_PRESETS.find((p) => p.id === 'optimal-16s')!;
+    const current = analyzePCR(
+      preset.forward,
+      preset.reverse,
+      preset.template,
+      preset.defaultConditions
+    );
+
+    // Mutate 2 bases near the 5' end of Forward so scanTemplate still permits a 2-mismatch hit,
+    // while the exact template-match gate must catch and reject the hallucinated primer.
+    const flip = (b: string) => (b === 'A' ? 'T' : b === 'T' ? 'A' : b === 'G' ? 'C' : 'G');
+    const mutatedForward =
+      flip(preset.forward[0]) + flip(preset.forward[1]) + preset.forward.slice(2);
+
+    const [result] = verifyProposals(current, preset.template, [
+      {
+        label: 'Mutated LLM Candidate',
+        rationale: 'Contains 2 non-template 5-prime mutations',
+        forward: mutatedForward,
+        reverse: preset.reverse,
+        shiftSummary: 'Fwd: 2 bp off-template',
+        source: 'gemini-api',
+      },
+    ]);
+
+    expect(result.verified.templateScan.amplicons).toHaveLength(1);
+    expect(result.gateChecks.singleAmplicon).toBe(false);
+    expect(result.gateStatus).toBe('REJECTED');
+    expect(result.verdict).toBe('rejected');
   });
 });

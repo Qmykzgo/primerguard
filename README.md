@@ -4,7 +4,7 @@
 
 **[Live Demo → primerguard.vercel.app](https://primerguard.vercel.app)**
 
-PrimerGuard catches failing PCR primers *before* you order oligos or touch a pipette. Every thermodynamic metric, secondary structure, melt curve, and virtual gel band runs deterministically in the browser in **< 1 ms** — with zero backend database. When you click **Diagnose & Optimize**, live Gemini agents propose sliding-window primer patches, and a mandatory local **SantaLucia verification gate** blocks invalid or hallucinated suggestions before they can pass.
+PrimerGuard catches failing PCR primers *before* you order oligos or touch a pipette. Every thermodynamic metric, secondary structure, melt curve, and virtual gel band runs deterministically in the browser in **a few milliseconds (~1–6 ms)** — with zero backend database. When you click **Diagnose & Optimize**, a single structured Gemini call plays both Biophysicist and Primer Surgeon roles to propose sliding-window primer patches, and a mandatory local **SantaLucia verification gate** blocks invalid or mutated suggestions before they can pass.
 
 ---
 
@@ -36,7 +36,7 @@ PrimerGuard catches failing PCR primers *before* you order oligos or touch a pip
 
 ```text
 Browser (React 19 + TypeScript + Vite 6)
-├── src/bio/ engine (runs in < 1 ms, offline-ready)
+├── src/bio/ engine (runs in ~1–6 ms, offline-ready)
 │     ├── Calculates Tm, ΔG, structures, melt curves, gel bands
 │     └── Offline sliding-window fallback optimizer
 └── Diagnose & Optimize
@@ -58,9 +58,9 @@ src/
   bio/
     thermo.ts                 # SantaLucia (1998) + Owczarzy / von Ahsen salt corrections
     structures.ts             # Dimer/hairpin alignments & template mispriming scanner
-    presets.ts                # 4 realistic diagnostic primer + template presets
+    presets.ts                # 4 engineered synthetic diagnostic primer + template presets
     optimizer.ts              # Live Gemini + deterministic fallback multi-agent optimizer
-    bio.test.ts               # Vitest unit test suite (13 tests)
+    bio.test.ts               # Vitest unit test suite (14 tests)
   components/
     VirtualGel.tsx            # Interactive SVG UV agarose gel
     MeltCurveChart.tsx        # Two-state Boltzmann melting curve with draggable Ta
@@ -104,10 +104,10 @@ npm run preview
 npm test
 ```
 
-Runs Vitest (`src/bio/bio.test.ts`) — **13/13 tests passing**:
+Runs Vitest (`src/bio/bio.test.ts`) — **14/14 tests passing**:
 - **Thermodynamics Engine (6 tests):** All 16 SantaLucia (1998) dinucleotide steps, reverse complement, self-complementary symmetry correction, `[Na⁺]`/`[Mg²⁺]`/`[dNTP]` chelation monotonicity, GC%/3′-clamp/poly-X detection, and Boltzmann midpoint (`θ = 0.5` at `Tm`).
 - **Secondary Structures & Presets (5 tests):** 3′-end dimer and hairpin gating edge cases, Optimal Synthetic, 3′ Hetero-Dimer, Hairpin + ΔTm mismatch, and Off-Target 2-band mispriming.
-- **Closed-Loop Optimizer (2 tests):** Deterministic fallback converges all 3 failing presets to verified single-amplicon pairs scoring `≥ 90/100`, plus sequence diff verification.
+- **Closed-Loop Optimizer (3 tests):** Deterministic fallback converges all 3 failing presets to verified single-amplicon pairs scoring `≥ 90/100`, exact template-match gate rejects mutated primers, plus sequence diff verification.
 
 *(Use `npm run test:watch` for watch mode.)*
 
@@ -131,9 +131,10 @@ Runs Vitest (`src/bio/bio.test.ts`) — **13/13 tests passing**:
 ## Current Limitations
 
 - **Single primer pair scope:** PrimerGuard v1.0 evaluates one forward/reverse primer pair at a time (no multiplex cross-dimer matrix yet).
-- **Sliding-window secondary structures:** Dimer and hairpin screening uses a fast (`< 2 ms`) contiguous sliding-window algorithm rather than full dynamic-programming folding with internal bulges and mismatches (e.g., `primer3/thal`).
+- **Sliding-window secondary structures:** Dimer and hairpin screening uses a fast (~1–6 ms) contiguous sliding-window algorithm rather than full dynamic-programming folding with internal bulges and mismatches (e.g., `primer3/thal`).
 - **Template-bounded specificity:** Template scanning detects convergent `F×R` amplicons on the pasted template only — it does not check `F×F`/`R×R` homoprimer products or run whole-genome BLAST.
-- **Computational verification only:** Thermodynamic equations and edge cases are verified via 13 automated Vitest unit tests rather than wet-lab gel electrophoresis benchmarks.
+- **Template strand orientation:** Template DNA must be entered in `5'→3'` sense orientation (reverse-complement templates are not auto-flipped).
+- **Computational verification only:** Thermodynamic equations and edge cases are verified via 14 automated Vitest unit tests rather than wet-lab gel electrophoresis benchmarks.
 
 ---
 

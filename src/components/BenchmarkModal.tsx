@@ -22,9 +22,9 @@ const VERIFICATION_CHECKS = [
   },
   {
     suite: 'Closed-Loop Optimizer',
-    count: '2 tests',
+    count: '3 tests',
     detail:
-      'Deterministic offline optimizer converges all 3 failing presets (Hetero-Dimer, Hairpin + ΔTm, Off-Target) to verified-pass single-amplicon pairs scoring ≥ 90/100, plus accurate LCS sequence diff generation.',
+      'Deterministic offline optimizer converges all 3 failing presets (Hetero-Dimer, Hairpin + ΔTm, Off-Target) to verified-pass single-amplicon pairs scoring ≥ 90/100, exact template-match gate rejects mutated primers, plus accurate LCS sequence diff generation.',
   },
 ];
 
@@ -121,7 +121,7 @@ export const BenchmarkModal: React.FC<BenchmarkModalProps> = ({ open, onClose })
           <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-[#A7F3D0] pb-2">
             <div>
               <h2 className="text-[11px] font-semibold tracking-wider text-[#065F46] uppercase">
-                Verification Suite: 13/13 Automated Unit Tests Passing
+                Verification Suite: 14/14 Automated Unit Tests Passing
               </h2>
               <p className="mt-0.5 font-mono text-[10px] text-[#047857]">
                 Executed via Vitest (src/bio/bio.test.ts) · 100% deterministic TypeScript engine
@@ -129,7 +129,7 @@ export const BenchmarkModal: React.FC<BenchmarkModalProps> = ({ open, onClose })
             </div>
             <span className="inline-flex items-center gap-1.5 rounded-sm border border-[#A7F3D0] bg-white px-2.5 py-1 font-mono text-[10.5px] font-semibold text-[#047857]">
               <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-              13/13 PASS
+              14/14 PASS
             </span>
           </div>
 

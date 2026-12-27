@@ -230,7 +230,8 @@ export const OptimizerPanel: React.FC<OptimizerPanelProps> = ({
             <div className="rounded-md bg-[#F8FAFC] p-3 text-xs text-[#475569]">
               <p className="mb-2.5 font-medium text-[#0F172A]">
                 Click <strong className="text-[#0F4C81]">Diagnose &amp; Optimize</strong> to run the
-                verified 3-agent loop:
+                verified optimization loop (one structured Gemini call for both agent roles +
+                deterministic local verifier):
               </p>
               <ol className="space-y-2 text-[11.5px] leading-snug">
                 <li className="flex items-start gap-2.5">
@@ -286,28 +287,55 @@ export const OptimizerPanel: React.FC<OptimizerPanelProps> = ({
                 </span>
               </div>
 
-              <div className="grid grid-cols-3 gap-1 font-mono text-[9.5px] tracking-tight tabular-nums">
-                {[
-                  { step: 1, label: '1. Biophys.', ms: trace.biophysicist.elapsedMs },
-                  { step: 2, label: '2. Surgeon', ms: trace.surgeon.elapsedMs },
-                  { step: 3, label: '3. Verifier', ms: trace.verifier.elapsedMs },
-                ].map((s) => {
-                  const done = revealedStage >= s.step;
-                  return (
-                    <div
-                      key={s.step}
-                      className={`flex min-w-0 flex-col rounded-xs px-1.5 py-1 transition-colors ${
-                        done ? 'bg-[#EFF6FF] text-[#0F4C81]' : 'bg-white text-[#64748B]'
-                      }`}
-                    >
-                      <span className="whitespace-nowrap font-semibold">{s.label}</span>
-                      <span className="whitespace-nowrap text-[9px] opacity-85">
-                        {done ? formatMs(s.ms) : 'running...'}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
+              {trace.mode === 'gemini-live' && trace.llmCallElapsedMs !== undefined ? (
+                <div className="grid grid-cols-2 gap-1.5 font-mono text-[9.5px] tracking-tight tabular-nums">
+                  <div
+                    className={`flex min-w-0 flex-col rounded-xs px-2 py-1 transition-colors ${
+                      revealedStage >= 2 ? 'bg-[#EFF6FF] text-[#0F4C81]' : 'bg-white text-[#64748B]'
+                    }`}
+                  >
+                    <span className="whitespace-nowrap font-semibold">
+                      LLM (Biophys. + Surgeon)
+                    </span>
+                    <span className="whitespace-nowrap text-[9px] opacity-85">
+                      {revealedStage >= 1 ? formatMs(trace.llmCallElapsedMs) : 'running...'}
+                    </span>
+                  </div>
+                  <div
+                    className={`flex min-w-0 flex-col rounded-xs px-2 py-1 transition-colors ${
+                      revealedStage >= 3 ? 'bg-[#ECFDF5] text-[#047857]' : 'bg-white text-[#64748B]'
+                    }`}
+                  >
+                    <span className="whitespace-nowrap font-semibold">Deterministic Verifier</span>
+                    <span className="whitespace-nowrap text-[9px] opacity-85">
+                      {revealedStage >= 3 ? formatMs(trace.verifier.elapsedMs) : 'running...'}
+                    </span>
+                  </div>
+                </div>
+              ) : (
+                <div className="grid grid-cols-3 gap-1 font-mono text-[9.5px] tracking-tight tabular-nums">
+                  {[
+                    { step: 1, label: '1. Biophys.', ms: trace.biophysicist.elapsedMs ?? 0 },
+                    { step: 2, label: '2. Surgeon', ms: trace.surgeon.elapsedMs ?? 0 },
+                    { step: 3, label: '3. Verifier', ms: trace.verifier.elapsedMs },
+                  ].map((s) => {
+                    const done = revealedStage >= s.step;
+                    return (
+                      <div
+                        key={s.step}
+                        className={`flex min-w-0 flex-col rounded-xs px-1.5 py-1 transition-colors ${
+                          done ? 'bg-[#EFF6FF] text-[#0F4C81]' : 'bg-white text-[#64748B]'
+                        }`}
+                      >
+                        <span className="whitespace-nowrap font-semibold">{s.label}</span>
+                        <span className="whitespace-nowrap text-[9px] opacity-85">
+                          {done ? formatMs(s.ms) : 'running...'}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
             {trace.fallbackNotice && (
@@ -326,7 +354,9 @@ export const OptimizerPanel: React.FC<OptimizerPanelProps> = ({
                   <div className="flex shrink-0 items-center gap-1.5 whitespace-nowrap font-mono text-[10px] tabular-nums">
                     <span className="text-[#64748B]">{trace.biophysicist.timestampLabel}</span>
                     <span className="rounded-xs bg-[#F1F5F9] px-1.5 py-0.5 font-semibold text-[#0F4C81]">
-                      {formatMs(trace.biophysicist.elapsedMs)}
+                      {trace.biophysicist.elapsedMs !== null
+                        ? formatMs(trace.biophysicist.elapsedMs)
+                        : 'Single LLM call'}
                     </span>
                   </div>
                 </div>
@@ -357,7 +387,9 @@ export const OptimizerPanel: React.FC<OptimizerPanelProps> = ({
                   <div className="flex shrink-0 items-center gap-1.5 whitespace-nowrap font-mono text-[10px] tabular-nums">
                     <span className="text-[#475569]">{trace.surgeon.proposalsCount}×</span>
                     <span className="rounded-xs bg-[#F1F5F9] px-1.5 py-0.5 font-semibold text-[#0F4C81]">
-                      {formatMs(trace.surgeon.elapsedMs)}
+                      {trace.surgeon.elapsedMs !== null
+                        ? formatMs(trace.surgeon.elapsedMs)
+                        : 'Same LLM call'}
                     </span>
                   </div>
                 </div>
