@@ -208,7 +208,7 @@ export const PCR_PRESETS: PCRPreset[] = [
     badge: 'Critical',
     badgeTone: 'rose',
     description:
-      'Forward primer folds into a 7-bp GC-rich stem-loop hairpin while sitting ~9°C hotter than the Reverse primer.',
+      'Forward primer folds into an 8-bp GC-rich stem-loop hairpin while sitting ~9°C hotter than the Reverse primer.',
     forward: HAIRPIN_FWD,
     reverse: HAIRPIN_REV,
     template: HAIRPIN_TEMPLATE,

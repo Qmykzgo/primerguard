@@ -173,15 +173,20 @@ export function App() {
     const matchedPreset = PCR_PRESETS.find(
       (p) => p.forward === forward && p.reverse === reverse
     );
+    let pairAnalysis;
     if (matchedPreset) {
       setTemplateSeq(matchedPreset.template);
       setActivePresetId(matchedPreset.id);
+      pairAnalysis = analyzePCR(forward, reverse, matchedPreset.template, conditions);
     } else {
-      const currentCheck = analyzePCR(forward, reverse, templateSeq, conditions);
-      if (currentCheck.templateScan.amplicons.length === 0) {
+      pairAnalysis = analyzePCR(forward, reverse, templateSeq, conditions);
+      if (pairAnalysis.templateScan.amplicons.length === 0) {
         setTemplateSeq('');
       }
       setActivePresetId('custom');
+    }
+    if (syncTa) {
+      setConditions((prev) => ({ ...prev, annealingTemp: pairAnalysis.recommendedTa }));
     }
     setOptimizerTrace(null);
     setAppliedCandidateId(null);
@@ -449,7 +454,7 @@ export function App() {
                     spellCheck={false}
                     value={templateSeq}
                     onChange={(e) => {
-                      setTemplateSeq(e.target.value.toUpperCase());
+                      setTemplateSeq(e.target.value.replace(/^>.*$/gm, '').toUpperCase());
                       setActivePresetId('custom');
                     }}
                     placeholder="Paste 600–900 bp template DNA sequence..."
