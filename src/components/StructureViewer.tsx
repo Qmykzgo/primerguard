@@ -96,27 +96,27 @@ export const StructureViewer: React.FC<StructureViewerProps> = ({ analysis }) =>
   ];
 
   return (
-    <div className="flex flex-col rounded-md border border-[#E4E4DE] bg-white p-3">
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 border-b border-[#E4E4DE] pb-1.5">
-        <h2 className="text-[11px] font-semibold tracking-wider text-[#6B7280] uppercase">
+    <div className="flex flex-col rounded-md border border-[#E2E8F0] bg-white p-3.5">
+      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] pb-1.5">
+        <h2 className="text-[11px] font-semibold tracking-wider text-[#475569] uppercase">
           Base-by-Base Structure Alignment
         </h2>
 
-        <div className="flex flex-wrap items-center gap-2.5 font-mono text-[10px]">
-          <span className="inline-flex items-center gap-1 text-[#5C636E]">
+        <div className="flex flex-wrap items-center gap-2.5 font-mono text-[10.5px]">
+          <span className="inline-flex items-center gap-1 text-[#475569]">
             <span className="font-bold text-emerald-700">A</span>
             <span className="font-bold text-rose-700">T</span>
             <span className="font-bold text-amber-700">G</span>
             <span className="font-bold text-blue-700">C</span>
           </span>
-          <span className="inline-flex items-center gap-1 text-[#5C636E]">
+          <span className="inline-flex items-center gap-1 text-[#475569]">
             <span className="inline-block h-2 w-2 rounded-xs bg-[#FFE4E6] ring-1 ring-[#FDA4AF]" />
             3&apos; danger (5 nt)
           </span>
         </div>
       </div>
 
-      {/* Flat Clinical Segmented Tabs */}
+      {/* Flat Technical Segmented Tabs */}
       <div className="mb-2.5 flex flex-wrap gap-1">
         {tabs.map((tab) => {
           const isActive = selectedTab === tab.id;
@@ -125,22 +125,22 @@ export const StructureViewer: React.FC<StructureViewerProps> = ({ analysis }) =>
               key={tab.id}
               type="button"
               onClick={() => setSelectedTab(tab.id)}
-              className={`flex items-center gap-1 rounded-sm border px-2 py-1 text-[11px] font-medium transition ${
+              className={`flex items-center gap-1.5 whitespace-nowrap rounded-xs px-2 py-1 text-[11px] font-medium transition ${
                 isActive
-                  ? 'border-[#0F4C81] bg-[#F0F6FB] text-[#0F4C81]'
-                  : 'border-[#E4E4DE] bg-[#FAFAF8] text-[#5C636E] hover:border-[#D4D4CE] hover:text-[#141619]'
+                  ? 'bg-[#EFF6FF] text-[#0F4C81] ring-1 ring-[#0F4C81]/40'
+                  : 'bg-[#F8FAFC] text-[#475569] hover:bg-[#F1F5F9] hover:text-[#0F172A]'
               }`}
             >
               <span>{tab.label}</span>
               <span
-                className={`font-mono text-[10px] tabular-nums ${
+                className={`font-mono text-[10.5px] tabular-nums ${
                   tab.danger
                     ? 'font-semibold text-[#BE123C]'
                     : tab.dg !== null && tab.dg <= -5
                       ? 'font-semibold text-[#B45309]'
                       : isActive
                         ? 'text-[#0F4C81]'
-                        : 'text-[#6B7280]'
+                        : 'text-[#64748B]'
                 }`}
               >
                 {tab.dg !== null ? `${tab.dg.toFixed(1)}` : '—'}
@@ -156,25 +156,25 @@ export const StructureViewer: React.FC<StructureViewerProps> = ({ analysis }) =>
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="flex items-center gap-2">
               {activeDimer.isCritical3Prime ? (
-                <span className="inline-flex items-center gap-1 rounded-sm border border-[#FECDD3] bg-[#FFF1F2] px-2 py-0.5 text-[10.5px] font-semibold text-[#BE123C]">
+                <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-xs bg-[#FFF1F2] px-1.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-[#BE123C] uppercase">
                   <AlertOctagon className="h-3 w-3" aria-hidden="true" />
-                  CRITICAL 3&apos; EXTENDABLE DIMER
+                  Critical 3&apos; Dimer
                 </span>
               ) : activeDimer.dG <= -6.0 ? (
-                <span className="inline-flex items-center gap-1 rounded-sm border border-[#FDE68A] bg-[#FFFBEB] px-2 py-0.5 text-[10.5px] font-semibold text-[#B45309]">
+                <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-xs bg-[#FFFBEB] px-1.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-[#B45309] uppercase">
                   Internal Dimer
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1 rounded-sm border border-[#A7F3D0] bg-[#ECFDF5] px-2 py-0.5 text-[10.5px] font-semibold text-[#047857]">
+                <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-xs bg-[#ECFDF5] px-1.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-[#047857] uppercase">
                   <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
                   Low Dimer Risk
                 </span>
               )}
-              <span className="text-[11px] text-[#5C636E]">{activeDimer.label}</span>
+              <span className="text-[11px] text-[#475569]">{activeDimer.label}</span>
             </div>
-            <div className="flex items-center gap-3 font-mono text-[11px] tabular-nums">
-              <span className="text-[#5C636E]">
-                Stem: <strong className="text-[#141619]">{activeDimer.maxContiguousBp} bp</strong>
+            <div className="flex items-center gap-3 whitespace-nowrap font-mono text-[11px] tabular-nums">
+              <span className="text-[#475569]">
+                Stem: <strong className="text-[#0F172A]">{activeDimer.maxContiguousBp} bp</strong>
               </span>
               <span
                 className={`font-semibold ${
@@ -190,7 +190,7 @@ export const StructureViewer: React.FC<StructureViewerProps> = ({ analysis }) =>
             </div>
           </div>
 
-          <div className="bio-scroller overflow-x-auto rounded-md border border-[#E4E4DE] bg-[#FAFAF8] p-2.5 font-mono text-xs leading-6">
+          <div className="bio-scroller overflow-x-auto rounded-md bg-[#F8FAFC] p-2.5 font-mono text-xs leading-6">
             <div className="inline-block min-w-max">
               {/* Top strand 5' -> 3' */}
               <div className="flex items-center">
@@ -285,24 +285,24 @@ export const StructureViewer: React.FC<StructureViewerProps> = ({ analysis }) =>
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="flex items-center gap-2">
               {activeHairpin.isCritical ? (
-                <span className="inline-flex items-center gap-1 rounded-sm border border-[#FECDD3] bg-[#FFF1F2] px-2 py-0.5 text-[10.5px] font-semibold text-[#BE123C]">
+                <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-xs bg-[#FFF1F2] px-1.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-[#BE123C] uppercase">
                   <AlertOctagon className="h-3 w-3" aria-hidden="true" />
-                  STABLE HAIRPIN FOLD
+                  Stable Hairpin Fold
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1 rounded-sm border border-[#A7F3D0] bg-[#ECFDF5] px-2 py-0.5 text-[10.5px] font-semibold text-[#047857]">
+                <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-xs bg-[#ECFDF5] px-1.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-[#047857] uppercase">
                   <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-                  Weak / Unstable Hairpin
+                  Weak Hairpin
                 </span>
               )}
-              <span className="text-[11px] text-[#5C636E]">
+              <span className="text-[11px] text-[#475569]">
                 {activeHairpin.primerName} ({activeHairpin.stemLength} bp stem ·{' '}
                 {activeHairpin.loopLength} nt loop)
               </span>
             </div>
-            <div className="flex items-center gap-3 font-mono text-[11px] tabular-nums">
-              <span className="text-[#5C636E]">
-                Est. Tm: <strong className="text-[#141619]">{activeHairpin.tm.toFixed(1)}°C</strong>
+            <div className="flex items-center gap-3 whitespace-nowrap font-mono text-[11px] tabular-nums">
+              <span className="text-[#475569]">
+                Est. Tm: <strong className="text-[#0F172A]">{activeHairpin.tm.toFixed(1)}°C</strong>
               </span>
               <span
                 className={`font-semibold ${
@@ -318,7 +318,7 @@ export const StructureViewer: React.FC<StructureViewerProps> = ({ analysis }) =>
             </div>
           </div>
 
-          <div className="bio-scroller overflow-x-auto rounded-md border border-[#E4E4DE] bg-[#FAFAF8] p-2.5 font-mono text-xs leading-6">
+          <div className="bio-scroller overflow-x-auto rounded-md bg-[#F8FAFC] p-2.5 font-mono text-xs leading-6">
             <div className="inline-flex min-w-max items-center">
               <div>
                 {/* 5' Arm */}
@@ -403,7 +403,7 @@ export const StructureViewer: React.FC<StructureViewerProps> = ({ analysis }) =>
           </div>
         </div>
       ) : (
-        <div className="flex items-center justify-center rounded-md border border-[#E4E4DE] bg-[#FAFAF8] py-5 text-xs text-[#5C636E]">
+        <div className="flex items-center justify-center rounded-md bg-[#F8FAFC] py-5 text-xs text-[#475569]">
           <CheckCircle2 className="mr-2 h-4 w-4 text-[#047857]" aria-hidden="true" />
           No valid hairpin stem (≥ 3 bp, loop 3–9 nt) detected in this primer.
         </div>

@@ -106,15 +106,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       className="bio-dialog"
       {...({ closedby: 'any' } as Record<string, string>)}
     >
-      <div className="flex items-center justify-between border-b border-[#E4E4DE] px-5 py-3.5">
-        <h1 id={titleId} className="text-sm font-semibold text-[#141619]">
+      <div className="flex items-center justify-between border-b border-[#E2E8F0] px-5 py-3.5">
+        <h1 id={titleId} className="text-sm font-semibold text-[#0F172A]">
           Optimizer Engine Settings
         </h1>
         <button
           type="button"
           onClick={() => dialogRef.current?.close()}
           aria-label="Close settings dialog"
-          className="rounded-sm p-1 text-[#5C636E] transition hover:bg-[#F5F5F2] hover:text-[#141619]"
+          className="rounded-sm p-1 text-[#475569] transition hover:bg-[#F5F5F2] hover:text-[#0F172A]"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -122,7 +122,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
       <form onSubmit={handleSubmit} className="space-y-4 p-5">
         <div className="space-y-1.5">
-          <label htmlFor={inputId} className="block text-xs font-semibold text-[#141619]">
+          <label htmlFor={inputId} className="block text-xs font-semibold text-[#0F172A]">
             Optional Google Gemini API Key
           </label>
           <input
@@ -134,16 +134,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             value={draftKey}
             onChange={(e) => setDraftKey(e.target.value)}
             placeholder="AIzaSy... (optional — bypass demo rate limits)"
-            className="w-full rounded-md border border-[#D4D4CE] bg-white px-3 py-2 font-mono text-xs text-[#141619] placeholder-[#9CA3AF] focus:border-[#0F4C81] focus:outline-none focus:ring-1 focus:ring-[#0F4C81]"
+            className="w-full rounded-md border border-[#D4D4CE] bg-white px-3 py-2 font-mono text-xs text-[#0F172A] placeholder-[#9CA3AF] focus:border-[#0F4C81] focus:outline-none focus:ring-1 focus:ring-[#0F4C81]"
           />
-          <p className="text-[11px] leading-relaxed text-[#5C636E]">
+          <p className="text-[11px] leading-relaxed text-[#475569]">
             Hosted demo AI is enabled automatically. Optionally paste your own Gemini API key to
             bypass demo rate limits.
           </p>
         </div>
 
         <fieldset className="space-y-2">
-          <legend className="text-xs font-semibold text-[#141619]">
+          <legend className="text-xs font-semibold text-[#0F172A]">
             Live Gemini Model (REST API)
           </legend>
           <div className="grid grid-cols-1 gap-2">
@@ -155,7 +155,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   className={`flex cursor-pointer items-start gap-2.5 rounded-md border p-2.5 transition ${
                     checked
                       ? 'border-[#0F4C81] bg-[#F0F6FB]'
-                      : 'border-[#E4E4DE] bg-[#FAFAF8] hover:border-[#D4D4CE]'
+                      : 'border-[#E2E8F0] bg-[#F8FAFC] hover:border-[#D4D4CE]'
                   }`}
                 >
                   <input
@@ -168,20 +168,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-xs font-semibold text-[#141619]">
+                      <span className="font-mono text-xs font-semibold text-[#0F172A]">
                         {opt.label}
                       </span>
                       <span
                         className={`rounded-sm border px-1.5 py-0.5 font-mono text-[9.5px] font-semibold ${
                           opt.tag.includes('Default')
                             ? 'border-[#0F4C81]/30 bg-white text-[#0F4C81]'
-                            : 'border-[#E4E4DE] bg-white text-[#5C636E]'
+                            : 'border-[#E2E8F0] bg-white text-[#475569]'
                         }`}
                       >
                         {opt.tag}
                       </span>
                     </div>
-                    <p className="mt-0.5 text-[10.5px] text-[#5C636E]">{opt.description}</p>
+                    <p className="mt-0.5 text-[10.5px] text-[#475569]">{opt.description}</p>
                   </div>
                 </label>
               );
@@ -189,19 +189,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </div>
         </fieldset>
 
-        <div className="flex items-start gap-2 rounded-md border border-[#E4E4DE] bg-[#FAFAF8] p-3 text-[11px] text-[#5C636E]">
+        <div className="flex items-start gap-2 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-3 text-[11px] text-[#475569]">
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#0F4C81]" aria-hidden="true" />
           <span>
             Custom keys stay strictly in browser{' '}
-            <code className="font-mono text-[#141619]">localStorage</code> and call{' '}
-            <code className="font-mono text-[#141619]">generativelanguage.googleapis.com</code>{' '}
+            <code className="font-mono text-[#0F172A]">localStorage</code> and call{' '}
+            <code className="font-mono text-[#0F172A]">generativelanguage.googleapis.com</code>{' '}
             directly. Without a key, requests use our hosted{' '}
-            <code className="font-mono text-[#141619]">/api/optimize</code> proxy with automatic
+            <code className="font-mono text-[#0F172A]">/api/optimize</code> proxy with automatic
             offline SantaLucia fallback.
           </span>
         </div>
 
-        <div className="flex items-center justify-between gap-2 border-t border-[#E4E4DE] pt-3">
+        <div className="flex items-center justify-between gap-2 border-t border-[#E2E8F0] pt-3">
           {apiKey ? (
             <button
               type="button"
@@ -221,7 +221,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <button
               type="button"
               onClick={() => dialogRef.current?.close()}
-              className="rounded-md border border-[#D4D4CE] bg-white px-3 py-1.5 text-xs font-medium text-[#5C636E] transition hover:bg-[#F5F5F2] hover:text-[#141619]"
+              className="rounded-md border border-[#D4D4CE] bg-white px-3 py-1.5 text-xs font-medium text-[#475569] transition hover:bg-[#F5F5F2] hover:text-[#0F172A]"
             >
               Cancel
             </button>

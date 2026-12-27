@@ -81,13 +81,13 @@ export const MeltCurveChart: React.FC<MeltCurveChartProps> = ({
   const tmGapHigh = analysis.deltaTm > 3.0;
 
   return (
-    <div className="flex flex-col rounded-md border border-[#E4E4DE] bg-white p-3">
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 border-b border-[#E4E4DE] pb-1.5">
-        <h2 className="text-[11px] font-semibold tracking-wider text-[#6B7280] uppercase">
+    <div className="focal-card flex flex-col rounded-md border border-[#E2E8F0] bg-white p-3.5">
+      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] pb-1.5">
+        <h2 className="text-[11px] font-semibold tracking-wider text-[#475569] uppercase">
           Two-State Melting Curves
         </h2>
 
-        <div className="flex items-center gap-3 font-mono text-[10px] tabular-nums">
+        <div className="flex items-center gap-3 font-mono text-[10.5px] whitespace-nowrap tabular-nums">
           <span className="inline-flex items-center gap-1.5 font-medium text-[#0F4C81]">
             <span className="h-0.5 w-3 bg-[#0F4C81]" />
             Fwd ({Math.round(fwdAtTa * 100)}%)
@@ -96,14 +96,14 @@ export const MeltCurveChart: React.FC<MeltCurveChartProps> = ({
             <span className="h-0.5 w-3 bg-[#E11D48]" />
             Rev ({Math.round(revAtTa * 100)}%)
           </span>
-          <span className="inline-flex items-center gap-1 text-[#5C636E]">
-            <span className="h-2.5 w-0.5 border-l border-dashed border-[#141619]" />
+          <span className="inline-flex items-center gap-1 text-[#475569]">
+            <span className="h-2.5 w-0.5 border-l border-dashed border-[#0F172A]" />
             Drag Ta
           </span>
         </div>
       </div>
 
-      <div className="relative overflow-hidden rounded-md border border-[#E4E4DE] bg-white">
+      <div className="relative overflow-hidden rounded-md bg-[#F8FAFC]">
         <svg
           ref={svgRef}
           viewBox={`0 0 ${width} ${height}`}
@@ -118,7 +118,7 @@ export const MeltCurveChart: React.FC<MeltCurveChartProps> = ({
           onPointerCancel={handlePointerUp}
         >
           {/* Plot background */}
-          <rect x={pad.left} y={pad.top} width={plotW} height={plotH} fill="#FAFAF8" />
+          <rect x={pad.left} y={pad.top} width={plotW} height={plotH} fill="#FFFFFF" />
 
           {/* Shaded ΔTm gap band */}
           {Math.abs(fwdTmX - revTmX) > 2 && (
@@ -143,7 +143,7 @@ export const MeltCurveChart: React.FC<MeltCurveChartProps> = ({
                   y1={y}
                   x2={width - pad.right}
                   y2={y}
-                  stroke={isHalf ? '#9CA3AF' : '#E4E4DE'}
+                  stroke={isHalf ? '#94A3B8' : '#E2E8F0'}
                   strokeDasharray={isHalf ? '4 3' : undefined}
                   strokeWidth={isHalf ? 1 : 0.8}
                 />
@@ -151,7 +151,7 @@ export const MeltCurveChart: React.FC<MeltCurveChartProps> = ({
                   x={pad.left - 7}
                   y={y + 3}
                   textAnchor="end"
-                  className="fill-[#5C636E] font-mono text-[9.5px]"
+                  className="fill-[#475569] font-mono text-[9.5px]"
                 >
                   {Math.round(yt * 100)}%
                 </text>
@@ -169,14 +169,14 @@ export const MeltCurveChart: React.FC<MeltCurveChartProps> = ({
                   y1={pad.top}
                   x2={x}
                   y2={pad.top + plotH}
-                  stroke="#E4E4DE"
+                  stroke="#E2E8F0"
                   strokeWidth="0.8"
                 />
                 <text
                   x={x}
                   y={height - 9}
                   textAnchor="middle"
-                  className="fill-[#5C636E] font-mono text-[9.5px]"
+                  className="fill-[#475569] font-mono text-[9.5px]"
                 >
                   {xt}°C
                 </text>
@@ -191,7 +191,7 @@ export const MeltCurveChart: React.FC<MeltCurveChartProps> = ({
             width={plotW}
             height={plotH}
             fill="none"
-            stroke="#D4D4CE"
+            stroke="#CBD5E1"
             strokeWidth="1"
           />
 

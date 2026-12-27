@@ -3,7 +3,6 @@ import { ChevronDown, ChevronRight, RotateCcw, Settings } from 'lucide-react';
 import { cleanSequence, type ReactionConditions } from './bio/thermo';
 import { analyzePCR } from './bio/structures';
 import { PCR_PRESETS, type PCRPreset } from './bio/presets';
-import benchmarkData from './bio/benchmark.json';
 import {
   runClosedLoopOptimizer,
   type AgentTraceResult,
@@ -18,6 +17,7 @@ import { MeltCurveChart } from './components/MeltCurveChart';
 import { OptimizerPanel } from './components/OptimizerPanel';
 import { SettingsModal } from './components/SettingsModal';
 import { BenchmarkModal } from './components/BenchmarkModal';
+import { BatchQCModal } from './components/BatchQCModal';
 
 const STORAGE_KEY = 'primerguard_gemini_api_key';
 const MODEL_STORAGE_KEY = 'primerguard_gemini_model';
@@ -50,9 +50,9 @@ function ColoredBaseStrip({ sequence }: { sequence: string }) {
   return (
     <div
       aria-hidden="true"
-      className="flex flex-wrap items-center gap-px rounded-sm border border-[#E4E4DE] bg-[#FAFAF8] px-2 py-1 font-mono text-[10.5px] leading-none tracking-wider"
+      className="flex flex-wrap items-center gap-px rounded-sm bg-[#F8FAFC] px-2 py-1.5 font-mono text-[11px] leading-none tracking-wider"
     >
-      <span className="mr-1 text-[9px] text-[#6B7280]">5&apos;</span>
+      <span className="mr-1 text-[9.5px] text-[#64748B]">5&apos;</span>
       {clean.split('').map((b, idx) => {
         const color =
           b === 'A'
@@ -98,6 +98,7 @@ export function App() {
   const [selectedModel, setSelectedModel] = useState<GeminiModelId>(() => getStoredModel());
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
   const [benchmarkOpen, setBenchmarkOpen] = useState<boolean>(false);
+  const [batchQCOpen, setBatchQCOpen] = useState<boolean>(false);
 
   // Real-time deterministic biophysics calculation (<5 ms)
   const analysis = useMemo(
@@ -144,6 +145,27 @@ export function App() {
     setActivePresetId('custom');
   };
 
+  const handleLoadBatchPair = (_name: string, forward: string, reverse: string) => {
+    setForwardSeq(forward);
+    setReverseSeq(reverse);
+    // Use matching preset template if available; otherwise keep current only if it produces an amplicon
+    const matchedPreset = PCR_PRESETS.find(
+      (p) => p.forward === forward && p.reverse === reverse
+    );
+    if (matchedPreset) {
+      setTemplateSeq(matchedPreset.template);
+      setActivePresetId(matchedPreset.id);
+    } else {
+      const currentCheck = analyzePCR(forward, reverse, templateSeq, conditions);
+      if (currentCheck.templateScan.amplicons.length === 0) {
+        setTemplateSeq('');
+      }
+      setActivePresetId('custom');
+    }
+    setOptimizerTrace(null);
+    setAppliedCandidateId(null);
+  };
+
   const handleSaveSettings = (newKey: string, newModel: GeminiModelId) => {
     setApiKey(newKey);
     setSelectedModel(newModel);
@@ -181,32 +203,31 @@ export function App() {
   const hairpinWarn =
     !hairpinDanger && analysis.worstHairpin !== null && analysis.worstHairpin.dG <= -3.0;
 
-  const isBenchmarkPending = benchmarkData.status === 'pending';
   const hasApiKey = apiKey.trim().length > 10;
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#F5F5F2] text-[#141619]">
+    <div className="flex min-h-screen flex-col bg-[#F8FAFC] text-[#0F172A]">
       {/* Sleek Single-Row 48px Swiss Clinical Instrument Toolbar */}
-      <header className="sticky top-0 z-20 h-12 border-b border-[#E4E4DE] bg-white">
+      <header className="sticky top-0 z-20 h-12 border-b border-[#E2E8F0] bg-white">
         <div className="mx-auto flex h-full max-w-[1680px] items-center justify-between gap-4 px-4">
           <div className="flex items-baseline gap-2">
-            <h1 className="text-[15px] font-bold tracking-tight text-[#141619]">PrimerGuard</h1>
-            <span className="font-mono text-[11px] font-medium text-[#6B7280]">v1.0</span>
-            <span className="hidden border-l border-[#E4E4DE] pl-2.5 text-xs text-[#5C636E] md:inline">
+            <h1 className="text-[15px] font-bold tracking-tight text-[#0F172A]">PrimerGuard</h1>
+            <span className="font-mono text-[11px] font-medium text-[#64748B]">v1.0</span>
+            <span className="hidden border-l border-[#E2E8F0] pl-2.5 text-xs text-[#475569] md:inline">
               PCR Thermodynamic Debugger &amp; Virtual Gel
             </span>
           </div>
 
-          <div className="flex items-center gap-1 font-mono text-[11px] tabular-nums">
+          <div className="flex items-center gap-1 whitespace-nowrap font-mono text-[11px] tabular-nums">
             {/* Flat Hairline Telemetry Readout */}
-            <div className="hidden items-center gap-2.5 pr-2 text-[#5C636E] sm:flex">
+            <div className="hidden items-center gap-2.5 pr-2 text-[#475569] sm:flex">
               <span>
                 Engine{' '}
-                <strong className="font-semibold text-[#141619]">
+                <strong className="font-semibold text-[#0F172A]">
                   {analysis.computeTimeMs.toFixed(1)} ms
                 </strong>
               </span>
-              <span className="text-[#D4D4CE]" aria-hidden="true">
+              <span className="text-[#CBD5E1]" aria-hidden="true">
                 |
               </span>
               <span>
@@ -222,27 +243,30 @@ export function App() {
               </span>
             </div>
 
-            <span className="hidden h-4 w-px bg-[#E4E4DE] sm:block" aria-hidden="true" />
+            <span className="hidden h-4 w-px bg-[#E2E8F0] sm:block" aria-hidden="true" />
 
             {/* Clean Ghost Buttons */}
             <button
               type="button"
-              onClick={() => setBenchmarkOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 font-sans text-xs font-medium text-[#141619] transition hover:bg-[#F5F5F2] hover:text-[#0F4C81]"
+              onClick={() => setBatchQCOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 font-sans text-xs font-medium text-[#0F172A] transition hover:bg-[#F1F5F9] hover:text-[#0F4C81]"
             >
-              <span
-                className={`h-1.5 w-1.5 rounded-full ${
-                  isBenchmarkPending ? 'bg-[#B45309]' : 'bg-[#047857]'
-                }`}
-                aria-hidden="true"
-              />
-              <span>Validated vs Primer3</span>
+              <span>Batch QC</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setBenchmarkOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 font-sans text-xs font-medium text-[#0F172A] transition hover:bg-[#F1F5F9] hover:text-[#0F4C81]"
+            >
+              <span className="h-1.5 w-1.5 rounded-full bg-[#047857]" aria-hidden="true" />
+              <span>Biophysics Spec</span>
             </button>
 
             <button
               type="button"
               onClick={() => setSettingsOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 font-sans text-xs font-medium text-[#5C636E] transition hover:bg-[#F5F5F2] hover:text-[#141619]"
+              className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 font-sans text-xs font-medium text-[#475569] transition hover:bg-[#F1F5F9] hover:text-[#0F172A]"
             >
               <Settings className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{hasApiKey ? selectedModel : 'Settings'}</span>
@@ -252,18 +276,18 @@ export function App() {
       </header>
 
       {/* Main 3-Column Clinical Instrument Workspace */}
-      <main className="mx-auto grid w-full max-w-[1680px] flex-1 grid-cols-1 gap-3 p-3 lg:grid-cols-12">
+      <main className="mx-auto grid w-full max-w-[1680px] flex-1 grid-cols-1 gap-3.5 p-3.5 lg:grid-cols-12">
         {/* ================================================================
             LEFT COLUMN: Presets, Primer/Template Inputs & Reaction Controls
            ================================================================ */}
-        <section className="flex flex-col gap-3 lg:col-span-3">
+        <section className="flex flex-col gap-3.5 lg:col-span-3">
           {/* Diagnostic Presets */}
-          <div className="rounded-md border border-[#E4E4DE] bg-white p-3">
-            <div className="mb-2 flex items-center justify-between border-b border-[#E4E4DE] pb-1.5">
-              <h2 className="text-[11px] font-semibold tracking-wider text-[#6B7280] uppercase">
+          <div className="rounded-md border border-[#E2E8F0] bg-white p-3.5">
+            <div className="mb-2.5 flex items-center justify-between border-b border-[#E2E8F0] pb-1.5">
+              <h2 className="text-[11px] font-semibold tracking-wider text-[#475569] uppercase">
                 Diagnostic Presets
               </h2>
-              <span className="font-mono text-[10px] text-[#6B7280]">4 scenarios</span>
+              <span className="font-mono text-[10.5px] text-[#64748B]">4 scenarios</span>
             </div>
             <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:grid-cols-1">
               {PCR_PRESETS.map((preset) => {
@@ -276,26 +300,28 @@ export function App() {
                       : 'bg-[#BE123C]';
                 const badgeClass =
                   preset.badgeTone === 'emerald'
-                    ? 'text-[#047857]'
+                    ? 'bg-[#ECFDF5] text-[#047857]'
                     : preset.badgeTone === 'amber'
-                      ? 'text-[#B45309]'
-                      : 'text-[#BE123C]';
+                      ? 'bg-[#FFFBEB] text-[#B45309]'
+                      : 'bg-[#FFF1F2] text-[#BE123C]';
                 return (
                   <button
                     key={preset.id}
                     type="button"
                     onClick={() => loadPreset(preset)}
-                    className={`flex items-center justify-between gap-2 rounded-md border px-2.5 py-1.5 text-left transition ${
+                    className={`flex items-center justify-between gap-2 rounded-sm border px-2.5 py-1.5 text-left transition ${
                       isActive
-                        ? 'border-[#0F4C81] bg-[#F0F6FB] text-[#141619]'
-                        : 'border-[#E4E4DE] bg-[#FAFAF8] text-[#141619] hover:border-[#D4D4CE] hover:bg-white'
+                        ? 'border-[#0F4C81]/50 bg-[#EFF6FF] text-[#0F172A]'
+                        : 'border-transparent bg-[#F8FAFC] text-[#0F172A] hover:bg-[#F1F5F9]'
                     }`}
                   >
                     <div className="flex min-w-0 items-center gap-2">
                       <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${dotColor}`} />
-                      <span className="truncate text-xs font-medium">{preset.name}</span>
+                      <span className="truncate text-[12px] font-medium">{preset.name}</span>
                     </div>
-                    <span className={`shrink-0 font-mono text-[10px] font-semibold ${badgeClass}`}>
+                    <span
+                      className={`shrink-0 whitespace-nowrap rounded-xs px-1.5 py-0.5 font-mono text-[9.5px] font-bold tracking-wider uppercase ${badgeClass}`}
+                    >
                       {preset.badge}
                     </span>
                   </button>
@@ -305,24 +331,24 @@ export function App() {
           </div>
 
           {/* Primer & Template Sequences */}
-          <div className="space-y-2.5 rounded-md border border-[#E4E4DE] bg-white p-3">
-            <h2 className="border-b border-[#E4E4DE] pb-1.5 text-[11px] font-semibold tracking-wider text-[#6B7280] uppercase">
+          <div className="space-y-3 rounded-md border border-[#E2E8F0] bg-white p-3.5">
+            <h2 className="border-b border-[#E2E8F0] pb-1.5 text-[11px] font-semibold tracking-wider text-[#475569] uppercase">
               Primer &amp; Template Sequences
             </h2>
 
             {/* Forward Primer */}
-            <div className="space-y-1">
-              <div className="flex items-center justify-between text-[11px]">
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2 text-[11.5px]">
                 <label
                   htmlFor="fwd-primer"
-                  className="inline-flex items-center gap-1.5 font-semibold text-[#141619]"
+                  className="inline-flex items-center gap-1.5 whitespace-nowrap font-semibold text-[#0F172A]"
                 >
                   <span className="h-2 w-2 rounded-full bg-[#0F4C81]" aria-hidden="true" />
                   Forward (5&apos;&rarr;3&apos;)
                 </label>
-                <span className="font-mono text-[10px] text-[#5C636E] tabular-nums">
-                  {analysis.forward.length} nt · {analysis.forward.gcPercent.toFixed(0)}% GC ·
-                  clamp {analysis.forward.gcClamp}/5
+                <span className="whitespace-nowrap font-mono text-[10px] text-[#475569] tabular-nums">
+                  {analysis.forward.length}nt · {analysis.forward.gcPercent.toFixed(0)}% GC · clamp{' '}
+                  {analysis.forward.gcClamp}/5
                 </span>
               </div>
               <input
@@ -336,24 +362,24 @@ export function App() {
                   setAppliedCandidateId(null);
                 }}
                 placeholder="5'-ATGC...-3'"
-                className="w-full rounded-md border border-[#D4D4CE] bg-white px-2.5 py-1.5 font-mono text-xs tracking-wider text-[#141619] placeholder-[#9CA3AF] focus:border-[#0F4C81] focus:outline-none focus:ring-1 focus:ring-[#0F4C81]"
+                className="w-full rounded-sm border border-[#CBD5E1] bg-white px-2.5 py-1.5 font-mono text-xs tracking-wider text-[#0F172A] placeholder-[#94A3B8] focus:border-[#0F4C81] focus:outline-none focus:ring-1 focus:ring-[#0F4C81]"
               />
               <ColoredBaseStrip sequence={forwardSeq} />
             </div>
 
             {/* Reverse Primer */}
-            <div className="space-y-1">
-              <div className="flex items-center justify-between text-[11px]">
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2 text-[11.5px]">
                 <label
                   htmlFor="rev-primer"
-                  className="inline-flex items-center gap-1.5 font-semibold text-[#141619]"
+                  className="inline-flex items-center gap-1.5 whitespace-nowrap font-semibold text-[#0F172A]"
                 >
                   <span className="h-2 w-2 rounded-full bg-[#E11D48]" aria-hidden="true" />
                   Reverse (5&apos;&rarr;3&apos;)
                 </label>
-                <span className="font-mono text-[10px] text-[#5C636E] tabular-nums">
-                  {analysis.reverse.length} nt · {analysis.reverse.gcPercent.toFixed(0)}% GC ·
-                  clamp {analysis.reverse.gcClamp}/5
+                <span className="whitespace-nowrap font-mono text-[10px] text-[#475569] tabular-nums">
+                  {analysis.reverse.length}nt · {analysis.reverse.gcPercent.toFixed(0)}% GC · clamp{' '}
+                  {analysis.reverse.gcClamp}/5
                 </span>
               </div>
               <input
@@ -367,35 +393,35 @@ export function App() {
                   setAppliedCandidateId(null);
                 }}
                 placeholder="5'-ATGC...-3'"
-                className="w-full rounded-md border border-[#D4D4CE] bg-white px-2.5 py-1.5 font-mono text-xs tracking-wider text-[#141619] placeholder-[#9CA3AF] focus:border-[#0F4C81] focus:outline-none focus:ring-1 focus:ring-[#0F4C81]"
+                className="w-full rounded-sm border border-[#CBD5E1] bg-white px-2.5 py-1.5 font-mono text-xs tracking-wider text-[#0F172A] placeholder-[#94A3B8] focus:border-[#0F4C81] focus:outline-none focus:ring-1 focus:ring-[#0F4C81]"
               />
               <ColoredBaseStrip sequence={reverseSeq} />
             </div>
 
             {/* Collapsible Template DNA */}
-            <div className="rounded-md border border-[#E4E4DE] bg-[#FAFAF8]">
+            <div className="rounded-sm bg-[#F8FAFC]">
               <button
                 type="button"
                 onClick={() => setTemplateOpen((v) => !v)}
                 aria-expanded={templateOpen}
-                className="flex w-full items-center justify-between px-2.5 py-1.5 text-left text-xs font-medium text-[#141619] transition hover:text-[#0F4C81]"
+                className="flex w-full items-center justify-between px-2.5 py-2 text-left text-[11.5px] font-medium text-[#0F172A] transition hover:text-[#0F4C81]"
               >
                 <span className="flex items-center gap-1.5">
                   {templateOpen ? (
-                    <ChevronDown className="h-3.5 w-3.5 text-[#5C636E]" aria-hidden="true" />
+                    <ChevronDown className="h-3.5 w-3.5 text-[#475569]" aria-hidden="true" />
                   ) : (
-                    <ChevronRight className="h-3.5 w-3.5 text-[#5C636E]" aria-hidden="true" />
+                    <ChevronRight className="h-3.5 w-3.5 text-[#475569]" aria-hidden="true" />
                   )}
                   Template DNA (5&apos;&rarr;3&apos;)
                 </span>
-                <span className="font-mono text-[10px] text-[#5C636E] tabular-nums">
+                <span className="whitespace-nowrap font-mono text-[10.5px] text-[#475569] tabular-nums">
                   {cleanSequence(templateSeq).length} bp · {analysis.templateScan.amplicons.length}{' '}
                   band{analysis.templateScan.amplicons.length === 1 ? '' : 's'}
                 </span>
               </button>
 
               {templateOpen && (
-                <div className="border-t border-[#E4E4DE] bg-white p-2">
+                <div className="border-t border-[#E2E8F0] bg-white p-2.5">
                   <textarea
                     aria-label="Template DNA sequence"
                     rows={5}
@@ -406,9 +432,9 @@ export function App() {
                       setActivePresetId('custom');
                     }}
                     placeholder="Paste 600–900 bp template DNA sequence..."
-                    className="bio-scroller w-full resize-y rounded-sm border border-[#D4D4CE] bg-[#FAFAF8] p-2 font-mono text-[11px] leading-relaxed tracking-wide text-[#141619] focus:border-[#0F4C81] focus:outline-none focus:ring-1 focus:ring-[#0F4C81]"
+                    className="bio-scroller w-full resize-y rounded-sm border border-[#CBD5E1] bg-[#F8FAFC] p-2 font-mono text-[11px] leading-relaxed tracking-wide text-[#0F172A] focus:border-[#0F4C81] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#0F4C81]"
                   />
-                  <div className="mt-1 flex items-center justify-between font-mono text-[10px] text-[#5C636E]">
+                  <div className="mt-1.5 flex items-center justify-between font-mono text-[10.5px] text-[#475569]">
                     <span>
                       Sites: +{analysis.templateScan.forwardSites.length} Fwd / -
                       {analysis.templateScan.reverseSites.length} Rev
@@ -421,9 +447,9 @@ export function App() {
           </div>
 
           {/* Reaction Conditions */}
-          <div className="space-y-2.5 rounded-md border border-[#E4E4DE] bg-white p-3">
-            <div className="flex items-center justify-between border-b border-[#E4E4DE] pb-1.5">
-              <h2 className="text-[11px] font-semibold tracking-wider text-[#6B7280] uppercase">
+          <div className="space-y-3 rounded-md border border-[#E2E8F0] bg-white p-3.5">
+            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-1.5">
+              <h2 className="text-[11px] font-semibold tracking-wider text-[#475569] uppercase">
                 Reaction Conditions
               </h2>
               <button
@@ -438,14 +464,14 @@ export function App() {
                   })
                 }
                 title="Reset buffer defaults"
-                className="inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-[10px] font-medium text-[#5C636E] transition hover:bg-[#F5F5F2] hover:text-[#141619]"
+                className="inline-flex items-center gap-1 rounded-xs px-1.5 py-0.5 text-[11px] font-medium text-[#475569] transition hover:bg-[#F1F5F9] hover:text-[#0F172A]"
               >
                 <RotateCcw className="h-3 w-3" aria-hidden="true" />
                 Reset
               </button>
             </div>
 
-            <div className="space-y-2.5">
+            <div className="space-y-1.5">
               <RangeSlider
                 label="Annealing Temp (Ta)"
                 value={conditions.annealingTemp}
@@ -485,7 +511,7 @@ export function App() {
               />
             </div>
 
-            <div className="flex items-center justify-between border-t border-[#E4E4DE] pt-2 font-mono text-[10px] text-[#6B7280]">
+            <div className="flex items-center justify-between border-t border-[#E2E8F0] pt-2 font-mono text-[10.5px] text-[#64748B]">
               <span>[Primer]: {conditions.primerConc} nM</span>
               <span>Owczarzy / von Ahsen</span>
             </div>
@@ -495,136 +521,140 @@ export function App() {
         {/* ================================================================
             CENTER COLUMN: KPI Strip, Hero Gel + Protocol, Melt Curve & Structure
            ================================================================ */}
-        <section className="flex flex-col gap-3 lg:col-span-5 xl:col-span-6">
-          {/* Top KPI Strip */}
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
+        <section className="flex flex-col gap-3.5 lg:col-span-5 xl:col-span-6">
+          {/* Top KPI Strip — only PCR Health KPI receives focal shadow elevation */}
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-6">
             {/* Fwd Tm */}
-            <div className="rounded-md border border-[#E4E4DE] bg-white px-2.5 py-2">
-              <div className="text-[10px] font-semibold tracking-wider text-[#6B7280] uppercase">
+            <div className="rounded-md border border-[#E2E8F0] bg-white px-3 py-2.5">
+              <div className="whitespace-nowrap text-[10px] font-semibold tracking-wider text-[#475569] uppercase">
                 Fwd Tm
               </div>
-              <div className="mt-0.5 font-mono text-lg font-bold text-[#0F4C81] tabular-nums">
+              <div className="mt-0.5 whitespace-nowrap font-mono text-lg font-bold text-[#0F4C81] tabular-nums">
                 {analysis.forward.tm.toFixed(1)}°
               </div>
-              <div className="font-mono text-[10px] text-[#5C636E] tabular-nums">
+              <div className="whitespace-nowrap font-mono text-[10.5px] text-[#64748B] tabular-nums">
                 ΔG {analysis.forward.dG37.toFixed(1)}
               </div>
             </div>
 
             {/* Rev Tm */}
-            <div className="rounded-md border border-[#E4E4DE] bg-white px-2.5 py-2">
-              <div className="text-[10px] font-semibold tracking-wider text-[#6B7280] uppercase">
+            <div className="rounded-md border border-[#E2E8F0] bg-white px-3 py-2.5">
+              <div className="whitespace-nowrap text-[10px] font-semibold tracking-wider text-[#475569] uppercase">
                 Rev Tm
               </div>
-              <div className="mt-0.5 font-mono text-lg font-bold text-[#E11D48] tabular-nums">
+              <div className="mt-0.5 whitespace-nowrap font-mono text-lg font-bold text-[#E11D48] tabular-nums">
                 {analysis.reverse.tm.toFixed(1)}°
               </div>
-              <div className="font-mono text-[10px] text-[#5C636E] tabular-nums">
+              <div className="whitespace-nowrap font-mono text-[10.5px] text-[#64748B] tabular-nums">
                 ΔG {analysis.reverse.dG37.toFixed(1)}
               </div>
             </div>
 
             {/* ΔTm */}
             <div
-              className={`rounded-md border px-2.5 py-2 ${
+              className={`rounded-md border px-3 py-2.5 ${
                 deltaTmDanger
                   ? 'border-[#FECDD3] bg-[#FFF1F2]'
-                  : 'border-[#E4E4DE] bg-white'
+                  : 'border-[#E2E8F0] bg-white'
               }`}
             >
-              <div className="text-[10px] font-semibold tracking-wider text-[#6B7280] uppercase">
+              <div className="whitespace-nowrap text-[10px] font-semibold tracking-wider text-[#475569] uppercase">
                 ΔTm Gap
               </div>
               <div
-                className={`mt-0.5 font-mono text-lg font-bold tabular-nums ${
-                  deltaTmDanger ? 'text-[#BE123C]' : 'text-[#141619]'
+                className={`mt-0.5 whitespace-nowrap font-mono text-lg font-bold tabular-nums ${
+                  deltaTmDanger ? 'text-[#BE123C]' : 'text-[#0F172A]'
                 }`}
               >
                 {analysis.deltaTm.toFixed(1)}°C
               </div>
-              <div className="font-mono text-[10px] text-[#5C636E]">
+              <div className="whitespace-nowrap font-mono text-[10.5px] text-[#64748B]">
                 {deltaTmDanger ? 'Exceeds 3°C' : 'Target ≤ 3°C'}
               </div>
             </div>
 
             {/* Worst Dimer ΔG */}
             <div
-              className={`rounded-md border px-2.5 py-2 ${
+              className={`rounded-md border px-3 py-2.5 ${
                 dimerDanger
                   ? 'border-[#FECDD3] bg-[#FFF1F2]'
                   : dimerWarn
                     ? 'border-[#FDE68A] bg-[#FFFBEB]'
-                    : 'border-[#E4E4DE] bg-white'
+                    : 'border-[#E2E8F0] bg-white'
               }`}
             >
-              <div className="text-[10px] font-semibold tracking-wider text-[#6B7280] uppercase">
+              <div className="whitespace-nowrap text-[10px] font-semibold tracking-wider text-[#475569] uppercase">
                 Worst Dimer
               </div>
               <div
-                className={`mt-0.5 font-mono text-lg font-bold tabular-nums ${
+                className={`mt-0.5 whitespace-nowrap font-mono text-lg font-bold tabular-nums ${
                   dimerDanger
                     ? 'text-[#BE123C]'
                     : dimerWarn
                       ? 'text-[#B45309]'
-                      : 'text-[#141619]'
+                      : 'text-[#0F172A]'
                 }`}
               >
                 {analysis.worstDimer.dG.toFixed(1)}
               </div>
-              <div className="font-mono text-[10px] text-[#5C636E]">
+              <div className="whitespace-nowrap font-mono text-[10.5px] text-[#64748B]">
                 {dimerDanger ? "3' Critical" : 'kcal/mol'}
               </div>
             </div>
 
             {/* Worst Hairpin ΔG */}
             <div
-              className={`rounded-md border px-2.5 py-2 ${
+              className={`rounded-md border px-3 py-2.5 ${
                 hairpinDanger
                   ? 'border-[#FECDD3] bg-[#FFF1F2]'
                   : hairpinWarn
                     ? 'border-[#FDE68A] bg-[#FFFBEB]'
-                    : 'border-[#E4E4DE] bg-white'
+                    : 'border-[#E2E8F0] bg-white'
               }`}
             >
-              <div className="text-[10px] font-semibold tracking-wider text-[#6B7280] uppercase">
+              <div className="whitespace-nowrap text-[10px] font-semibold tracking-wider text-[#475569] uppercase">
                 Hairpin ΔG
               </div>
               <div
-                className={`mt-0.5 font-mono text-lg font-bold tabular-nums ${
+                className={`mt-0.5 whitespace-nowrap font-mono text-lg font-bold tabular-nums ${
                   hairpinDanger
                     ? 'text-[#BE123C]'
                     : hairpinWarn
                       ? 'text-[#B45309]'
-                      : 'text-[#141619]'
+                      : 'text-[#0F172A]'
                 }`}
               >
                 {analysis.worstHairpin ? hairpinDG.toFixed(1) : '0.0'}
               </div>
-              <div className="font-mono text-[10px] text-[#5C636E]">
+              <div className="whitespace-nowrap font-mono text-[10.5px] text-[#64748B] tabular-nums">
                 {analysis.worstHairpin
                   ? `${analysis.worstHairpin.stemLength}bp stem`
                   : 'None found'}
               </div>
             </div>
 
-            {/* Overall Health Score */}
-            <div className={`rounded-md border px-2.5 py-2 ${healthSurface}`}>
-              <div className="text-[10px] font-semibold tracking-wider text-[#5C636E] uppercase">
+            {/* Overall Health Score — Primary Focal KPI */}
+            <div className={`focal-card rounded-md border px-3 py-2.5 ${healthSurface}`}>
+              <div className="whitespace-nowrap text-[10px] font-semibold tracking-wider text-[#334155] uppercase">
                 PCR Health
               </div>
-              <div className={`mt-0.5 font-mono text-lg font-bold tabular-nums ${healthColor}`}>
+              <div
+                className={`mt-0.5 whitespace-nowrap font-mono text-lg font-bold tabular-nums ${healthColor}`}
+              >
                 {analysis.healthScore}
-                <span className="text-xs font-normal text-[#5C636E]">/100</span>
+                <span className="text-xs font-normal text-[#64748B]">/100</span>
               </div>
-              <div className={`font-mono text-[10px] font-semibold tracking-wider uppercase ${healthColor}`}>
+              <div
+                className={`whitespace-nowrap font-mono text-[10px] font-bold tracking-wider uppercase ${healthColor}`}
+              >
                 {analysis.status}
               </div>
             </div>
           </div>
 
           {/* Visual Biophysics Grid: Hero Obsidian Gel + PCR Protocol | Melt Curve + Amplicons + Structure */}
-          <div className="grid grid-cols-1 gap-3 xl:grid-cols-12">
-            <div className="flex flex-col gap-3 xl:col-span-5">
+          <div className="grid grid-cols-1 gap-3.5 xl:grid-cols-12">
+            <div className="flex flex-col gap-3.5 xl:col-span-5">
               <VirtualGel analysis={analysis} />
               <ThermocyclerProtocol
                 analysis={analysis}
@@ -632,19 +662,19 @@ export function App() {
               />
             </div>
 
-            <div className="flex flex-col gap-3 xl:col-span-7">
+            <div className="flex flex-col gap-3.5 xl:col-span-7">
               <MeltCurveChart
                 analysis={analysis}
                 onAnnealingTempChange={(ta) => handleConditionChange('annealingTemp', ta)}
               />
 
               {/* Compact Amplicon & Binding Locus Summary */}
-              <div className="rounded-md border border-[#E4E4DE] bg-white p-3">
-                <div className="mb-2 flex items-center justify-between border-b border-[#E4E4DE] pb-1.5">
-                  <span className="text-[11px] font-semibold tracking-wider text-[#6B7280] uppercase">
+              <div className="rounded-md border border-[#E2E8F0] bg-white p-3.5">
+                <div className="mb-2 flex items-center justify-between border-b border-[#E2E8F0] pb-1.5">
+                  <span className="text-[11px] font-semibold tracking-wider text-[#475569] uppercase">
                     Template Binding &amp; Amplicons
                   </span>
-                  <span className="font-mono text-[10px] text-[#5C636E] tabular-nums">
+                  <span className="whitespace-nowrap font-mono text-[10.5px] text-[#64748B] tabular-nums">
                     {analysis.templateScan.templateLength} bp template
                   </span>
                 </div>
@@ -659,17 +689,17 @@ export function App() {
                     {analysis.templateScan.amplicons.map((amp) => (
                       <div
                         key={amp.id}
-                        className={`inline-flex items-center gap-1.5 rounded-sm border px-2 py-1 font-mono text-[10.5px] tabular-nums ${
+                        className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-xs px-2 py-1 font-mono text-[11px] tabular-nums ${
                           amp.isPrimary
-                            ? 'border-[#A7F3D0] bg-[#ECFDF5] text-[#047857]'
-                            : 'border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]'
+                            ? 'bg-[#ECFDF5] text-[#047857]'
+                            : 'bg-[#FFFBEB] text-[#B45309]'
                         }`}
                       >
                         <span className="font-bold">{amp.length} bp</span>
-                        <span className="text-[#5C636E]">
+                        <span className="text-[#475569]">
                           [{amp.start + 1}..{amp.end}]
                         </span>
-                        <span className="text-[9.5px] font-medium">
+                        <span className="text-[9.5px] font-bold tracking-wider uppercase">
                           {amp.isPrimary ? 'Primary' : 'Off-target'}
                         </span>
                       </div>
@@ -711,8 +741,16 @@ export function App() {
         onClose={() => setSettingsOpen(false)}
       />
 
-      {/* Native <dialog> Validated vs Primer3 Benchmark Modal */}
+      {/* Native <dialog> Biophysics Spec Modal */}
       <BenchmarkModal open={benchmarkOpen} onClose={() => setBenchmarkOpen(false)} />
+
+      {/* Native <dialog> Batch Primer Screening (Batch QC) Modal */}
+      <BatchQCModal
+        open={batchQCOpen}
+        conditions={conditions}
+        onLoadPair={handleLoadBatchPair}
+        onClose={() => setBatchQCOpen(false)}
+      />
     </div>
   );
 }
