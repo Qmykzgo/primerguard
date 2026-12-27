@@ -13,3 +13,10 @@ pnpm-debug.log*
 .vscode/*
 !.vscode/extensions.json
 .idea
+
+# Local demo recording & temporary media artifacts
+primerguard_demo.*
+primerguard_demo_voiceover.wav
+scripts/record-demo.mjs
+check-batch.mjs
+devpost-gallery/
